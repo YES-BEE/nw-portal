@@ -67,6 +67,7 @@ export const reportStatuses: Partial<Record<ReportKey, string[]>> = {
     'BLOCKED',
     'SKIPPED',
     'COMPLETED',
+    'CANCELLED',
   ],
   'operator-activity': [
     'PENDING',
@@ -75,6 +76,7 @@ export const reportStatuses: Partial<Record<ReportKey, string[]>> = {
     'BLOCKED',
     'SKIPPED',
     'COMPLETED',
+    'CANCELLED',
   ],
   'lot-movement-traceability': [
     'EXPECTED',
@@ -83,6 +85,7 @@ export const reportStatuses: Partial<Record<ReportKey, string[]>> = {
     'ACTIVE',
     'READY_FOR_DISPATCH',
     'COMPLETED',
+    'CANCELLED',
   ],
   'storage-waiting-time': ['WAITING', 'RETRIEVED'],
   'trolley-utilization': ['AVAILABLE', 'IN_USE', 'INACTIVE'],
