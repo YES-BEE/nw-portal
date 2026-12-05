@@ -72,7 +72,12 @@ export interface CreateUserRequest {
 }
 export type CreateUserField = keyof CreateUserRequest;
 export type UpdateUserRequest = Omit<CreateUserRequest, 'initialPassword'>;
-export type UsersOperation = 'list' | 'detail' | 'create' | 'update' | 'delete';
+export interface ResetUserPasswordRequest {
+  temporaryPassword: string;
+}
+export type UserField = CreateUserField | keyof ResetUserPasswordRequest;
+export type UsersOperation =
+  'list' | 'detail' | 'create' | 'update' | 'delete' | 'resetPassword';
 
 export interface UsersFailure {
   kind:
@@ -91,7 +96,7 @@ export interface UsersFailure {
   status?: number;
   code?: string;
   message?: string;
-  fieldErrors?: Partial<Record<CreateUserField, string>>;
+  fieldErrors?: Partial<Record<UserField, string>>;
   action: 'signIn' | 'retry' | 'reload' | 'none';
 }
 

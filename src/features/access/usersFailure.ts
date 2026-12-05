@@ -1,5 +1,5 @@
 import { readProblemDetails, safeApiText } from '../../api/problemDetails';
-import type { CreateUserField, UsersFailure, UsersOperation } from './types';
+import type { UserField, UsersFailure, UsersOperation } from './types';
 
 export class UsersError extends Error {
   readonly failure: UsersFailure;
@@ -18,18 +18,21 @@ export function parseUsersFailure(
   const { problem, message } = readProblemDetails(body);
   const fields = problem?.fieldErrors;
   const validation =
-    (operation === 'create' || operation === 'update') &&
+    (operation === 'create' ||
+      operation === 'update' ||
+      operation === 'resetPassword') &&
     status === 400 &&
     problem?.code === 'VALIDATION_FAILED' &&
     fields &&
     typeof fields === 'object' &&
     !Array.isArray(fields);
-  const fieldErrors: Partial<Record<CreateUserField, string>> = {};
+  const fieldErrors: Partial<Record<UserField, string>> = {};
   if (validation)
     for (const field of [
       'username',
       'displayName',
       'initialPassword',
+      'temporaryPassword',
       'role',
       'processAssignments',
       'status',
@@ -54,7 +57,10 @@ export function parseUsersFailure(
     problem.detail === 'Role changed; log in again' &&
     (problem.instance === undefined || typeof problem.instance === 'string');
   const kind: UsersFailure['kind'] =
-    (operation === 'create' || operation === 'update') && status === 400
+    (operation === 'create' ||
+      operation === 'update' ||
+      operation === 'resetPassword') &&
+    status === 400
       ? validation
         ? 'validation'
         : 'invalidRequest'
@@ -62,16 +68,19 @@ export function parseUsersFailure(
         ? 'invalidRequest'
         : (operation === 'create' ||
               operation === 'update' ||
+              operation === 'resetPassword' ||
               operation === 'delete') &&
             status === 409
           ? 'conflict'
           : (operation === 'detail' ||
                 operation === 'update' ||
+                operation === 'resetPassword' ||
                 operation === 'delete') &&
               status === 404
             ? 'notFound'
             : (operation === 'detail' ||
                   operation === 'update' ||
+                  operation === 'resetPassword' ||
                   operation === 'delete') &&
                 status === 400
               ? 'invalidRequest'
@@ -95,7 +104,9 @@ export function parseUsersFailure(
     action:
       kind === 'authentication' || kind === 'roleChanged'
         ? 'signIn'
-        : (operation === 'create' || operation === 'update') &&
+        : (operation === 'create' ||
+              operation === 'update' ||
+              operation === 'resetPassword') &&
             (kind === 'validation' ||
               kind === 'invalidRequest' ||
               kind === 'conflict')

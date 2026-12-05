@@ -2,6 +2,37 @@ import { describe, expect, it } from 'vitest';
 import { parseUsersFailure } from './usersFailure';
 
 describe('users failure reasons from backend handlers', () => {
+  it('maps reset PIN field validation and missing users', () => {
+    expect(
+      parseUsersFailure(
+        {
+          code: 'VALIDATION_FAILED',
+          detail: 'Request validation failed',
+          fieldErrors: { temporaryPassword: 'PIN rejected' },
+        },
+        400,
+        'resetPassword',
+      ),
+    ).toMatchObject({
+      kind: 'validation',
+      action: 'none',
+      fieldErrors: { temporaryPassword: 'PIN rejected' },
+    });
+    expect(
+      parseUsersFailure(
+        { detail: 'Requested resource was not found' },
+        404,
+        'resetPassword',
+      ),
+    ).toMatchObject({ kind: 'notFound', action: 'reload' });
+    expect(
+      parseUsersFailure(
+        { detail: 'Missing module access: users' },
+        403,
+        'resetPassword',
+      ),
+    ).toMatchObject({ kind: 'access', action: 'none' });
+  });
   it('normalizes safe create validation fields and ignores unknown or unsafe messages', () => {
     const failure = parseUsersFailure(
       {

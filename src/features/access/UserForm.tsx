@@ -24,6 +24,7 @@ import { PasswordField } from '../../components/PasswordField';
 import { isValidPin } from '../../components/pinValidation';
 import { UserProcessSelect } from './UserProcessSelect';
 import { UserRoleSelect } from './UserRoleSelect';
+import { UserPinReset } from './UserPinReset';
 import { UsersError } from './usersFailure';
 import { signOut } from '../auth/session';
 
@@ -70,6 +71,8 @@ export function UserForm({
   );
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [resettingPin, setResettingPin] = useState(false);
+  const busy = saving || resettingPin;
   const [failure, setFailure] = useState<UsersFailure | null>(null);
   const pending = useRef<AbortController | null>(null);
   const section = useRef<HTMLElement>(null);
@@ -135,6 +138,7 @@ export function UserForm({
           event.preventDefault();
           if (
             pending.current ||
+            resettingPin ||
             (supportsProcessAssignments && !processesReady)
           )
             return;
@@ -181,7 +185,7 @@ export function UserForm({
             label={t('access.username')}
             autoFocus
             required
-            disabled={saving}
+            disabled={busy}
             value={draft.username}
             onChange={(event) => update('username', event.target.value)}
             error={!!fieldError('username')}
@@ -192,7 +196,7 @@ export function UserForm({
             placeholder={t('access.users.displayNamePlaceholder')}
             label={t('access.users.displayName')}
             required
-            disabled={saving}
+            disabled={busy}
             value={draft.displayName}
             onChange={(event) => update('displayName', event.target.value)}
             error={!!fieldError('displayName')}
@@ -202,7 +206,7 @@ export function UserForm({
           <UserRoleSelect
             value={draft.role}
             onChange={(role) => update('role', role)}
-            disabled={saving}
+            disabled={busy}
             errorMessage={fieldError('role')}
           />
         </Stack>
@@ -211,7 +215,7 @@ export function UserForm({
             key={draft.role}
             value={draft.processAssignments}
             initial={initial?.processAssignments}
-            disabled={saving}
+            disabled={busy}
             onReadyChange={setProcessesReady}
             errorMessage={failure?.fieldErrors?.processAssignments}
             onChange={(processAssignments) => {
@@ -235,7 +239,7 @@ export function UserForm({
             placeholder={t('access.users.initialPasswordPlaceholder')}
             label={t('access.users.initialPassword')}
             autoComplete="new-password"
-            disabled={saving}
+            disabled={busy}
             value={draft.initialPassword}
             onChange={(value) => update('initialPassword', value)}
             error={!!fieldError('initialPassword')}
@@ -251,7 +255,7 @@ export function UserForm({
               <Checkbox
                 size="small"
                 checked={draft.active}
-                disabled={saving}
+                disabled={busy}
                 onChange={(event) => {
                   setDraft((current) => ({
                     ...current,
@@ -276,6 +280,14 @@ export function UserForm({
             <FormHelperText error>{failure.fieldErrors.status}</FormHelperText>
           )}
         </Box>
+        {initial && (
+          <UserPinReset
+            userId={initial.id}
+            disabled={saving}
+            onBusyChange={setResettingPin}
+            onReload={onReload}
+          />
+        )}
         {failure && (
           <Alert
             severity="error"
@@ -319,13 +331,13 @@ export function UserForm({
           spacing={1.5}
           sx={{ justifyContent: 'flex-end', mt: 3 }}
         >
-          <Button variant="outlined" onClick={onClose} disabled={saving}>
+          <Button variant="outlined" onClick={onClose} disabled={busy}>
             {t('access.cancel')}
           </Button>
           <Button
             type="submit"
             variant="contained"
-            disabled={saving || (supportsProcessAssignments && !processesReady)}
+            disabled={busy || (supportsProcessAssignments && !processesReady)}
           >
             {t(
               saving

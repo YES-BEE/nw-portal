@@ -10,6 +10,7 @@ import type {
   UsersOperation,
   CreateUserRequest,
   UpdateUserRequest,
+  ResetUserPasswordRequest,
 } from './types';
 import type { ProcessLookupResponse } from '../processes/types';
 import { parseUsersFailure, UsersError } from './usersFailure';
@@ -144,6 +145,29 @@ export async function updateUser(
     'update',
   );
   if (!isUser(data) || data.id.toLowerCase() !== userId.toLowerCase())
+    throw new UsersError({ kind: 'invalidResponse', action: 'retry' });
+  return data;
+}
+
+export async function resetUserPassword(
+  userId: string,
+  body: ResetUserPasswordRequest,
+  signal?: AbortSignal,
+): Promise<UserResponse> {
+  const data = await requestUsers(
+    () =>
+      apiClient.put<unknown>(
+        `users/${encodeURIComponent(userId)}/password`,
+        { temporaryPassword: body.temporaryPassword },
+        { signal, timeout: 10000, validateStatus: () => true },
+      ),
+    'resetPassword',
+  );
+  if (
+    !isUser(data) ||
+    data.id.toLowerCase() !== userId.toLowerCase() ||
+    !data.must_change_password
+  )
     throw new UsersError({ kind: 'invalidResponse', action: 'retry' });
   return data;
 }

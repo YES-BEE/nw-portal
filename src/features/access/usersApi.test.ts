@@ -13,6 +13,7 @@ import {
   getUsersPage,
   updateUser,
   getUserProcessOptions,
+  resetUserPassword,
 } from './usersApi';
 
 const getUsers = async (signal?: AbortSignal) =>
@@ -46,6 +47,37 @@ afterEach(() => {
 });
 
 describe('users API', () => {
+  it('resets the selected user PIN with the backend body and existing authentication', async () => {
+    adapter.mockImplementation(async (config) =>
+      response(config, 200, { ...userResponse, must_change_password: true }),
+    );
+    const controller = new AbortController();
+    expect(
+      await resetUserPassword(
+        userResponse.id,
+        { temporaryPassword: '0042' },
+        controller.signal,
+      ),
+    ).toMatchObject({ id: userResponse.id, must_change_password: true });
+    const config = adapter.mock.calls[0][0];
+    expect(config.method).toBe('put');
+    expect(config.url).toBe(`users/${userResponse.id}/password`);
+    expect(JSON.parse(config.data)).toEqual({ temporaryPassword: '0042' });
+    expect(config.signal).toBe(controller.signal);
+    expect(config.headers.Authorization).toBe(
+      `Bearer ${loginResponse.accessToken}`,
+    );
+  });
+  it.each([
+    { ...userResponse, id: 'another-user' },
+    { ...userResponse, must_change_password: false },
+    { ...userResponse, processAssignments: undefined },
+  ])('rejects an invalid PIN reset response %j', async (data) => {
+    adapter.mockImplementation(async (config) => response(config, 200, data));
+    await expect(
+      resetUserPassword(userResponse.id, { temporaryPassword: '1234' }),
+    ).rejects.toMatchObject({ failure: { kind: 'invalidResponse' } });
+  });
   it.each(['create', 'delete'] as const)(
     'rejects malformed successful %s user responses',
     async (operation) => {

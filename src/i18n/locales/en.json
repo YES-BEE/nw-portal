@@ -387,7 +387,17 @@
       "noAssignments": "No processes assigned.",
       "usernamePlaceholder": "Enter a username",
       "displayNamePlaceholder": "Enter the user's full name",
-      "initialPasswordPlaceholder": "Enter a 4-digit initial PIN"
+      "initialPasswordPlaceholder": "Enter a 4-digit initial PIN",
+      "resetPin": {
+        "title": "Reset PIN",
+        "description": "Set a temporary PIN for this user. They must change it after signing in. Existing refresh sessions will be revoked.",
+        "label": "Temporary PIN",
+        "placeholder": "Enter a 4-digit temporary PIN",
+        "submit": "Reset PIN",
+        "saving": "Resetting PIN...",
+        "success": "PIN reset successfully. The user must change the temporary PIN after signing in.",
+        "failure": "Unable to reset PIN"
+      }
     },
     "roles": {
       "description": "Manage roles, module assignments, and application access.",
