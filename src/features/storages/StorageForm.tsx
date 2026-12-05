@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  Alert,
   Box,
   Button,
   CircularProgress,
@@ -268,9 +267,6 @@ export function StorageForm({
                     </MenuItem>
                   ))}
                 </TextField>
-                {!available.length && (
-                  <Alert severity="info">{t('storages.noTags')}</Alert>
-                )}
               </Box>
             </>
           )}

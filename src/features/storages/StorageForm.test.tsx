@@ -85,9 +85,8 @@ it('blocks creation when no tag is available', async () => {
     data: { tags: apiPage([], undefined, 20) },
   });
   setup();
-  expect(await screen.findByRole('alert')).toHaveTextContent(
-    'Register an available NFC tag',
-  );
+  await screen.findByRole('combobox', { name: /NFC Tag/ });
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   expect(
     screen.getByRole('button', { name: 'Save Storage Unit' }),
   ).toBeDisabled();
