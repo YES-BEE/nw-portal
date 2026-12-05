@@ -70,7 +70,7 @@ async function createManager(roleName = 'Process Manager') {
     screen.getByRole('textbox', { name: /Display Name/ }),
     'Manager',
   );
-  await user.type(screen.getByLabelText(/Initial Password/), 'Password123!');
+  await user.type(screen.getByLabelText(/Initial Password/), '0042');
   await chooseRole(user, roleName);
   await waitFor(() =>
     expect(

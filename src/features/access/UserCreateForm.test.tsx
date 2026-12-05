@@ -33,10 +33,7 @@ async function fillForm() {
     screen.getByRole('textbox', { name: /Display Name/ }),
     'New Manager',
   );
-  await user.type(
-    screen.getByLabelText(/Initial Password/),
-    ' secret password ',
-  );
+  await user.type(screen.getByLabelText(/Initial Password/), '0042');
   const role = screen.getByRole('combobox', { name: /Role/ });
   await waitFor(() =>
     expect(role).not.toHaveAttribute('aria-disabled', 'true'),
@@ -47,6 +44,15 @@ async function fillForm() {
 }
 
 describe('user creation failures', () => {
+  it('blocks creation with a partial initial PIN', async () => {
+    const { user } = await fillForm();
+    const pin = screen.getByLabelText(/Initial Password/);
+    await user.clear(pin);
+    await user.type(pin, '123');
+    fireEvent.submit(pin.closest('form')!);
+    expect(pin).toHaveAccessibleDescription('Enter a 4-digit number.');
+    expect(apiClient.post).not.toHaveBeenCalled();
+  });
   it('renders backend validation beside every corresponding field and clears stale field errors on edits', async () => {
     vi.mocked(apiClient.post).mockResolvedValueOnce({
       status: 400,
@@ -80,9 +86,7 @@ describe('user creation failures', () => {
       screen.getByRole('combobox', { name: /Role/ }),
     ).toHaveAccessibleDescription('Role rejected');
     expect(screen.queryByText('Do not show')).not.toBeInTheDocument();
-    expect(screen.getByLabelText(/Initial Password/)).toHaveValue(
-      ' secret password ',
-    );
+    expect(screen.getByLabelText(/Initial Password/)).toHaveValue('0042');
     await user.type(
       screen.getByRole('textbox', { name: /Username/ }),
       '.updated',
@@ -92,7 +96,7 @@ describe('user creation failures', () => {
     await waitFor(() => expect(apiClient.post).toHaveBeenCalledTimes(2));
     expect(vi.mocked(apiClient.post).mock.calls[1][1]).toMatchObject({
       username: 'new.manager.updated',
-      initialPassword: ' secret password ',
+      initialPassword: '0042',
       role: 'ADMIN_IT',
       processAssignments: [],
     });
@@ -160,9 +164,7 @@ describe('user creation failures', () => {
       expect(screen.getByRole('textbox', { name: /Username/ })).toHaveValue(
         'new.manager',
       );
-      expect(screen.getByLabelText(/Initial Password/)).toHaveValue(
-        ' secret password ',
-      );
+      expect(screen.getByLabelText(/Initial Password/)).toHaveValue('0042');
       expect(apiClient.post).toHaveBeenCalledTimes(1);
       expect(screen.getByRole('button', { name: 'Save User' })).toBeEnabled();
       expect(screen.queryByText('Proxy diagnostic')).not.toBeInTheDocument();

@@ -32,6 +32,15 @@ function setup() {
 }
 
 describe('LoginPage', () => {
+  it('blocks a partial PIN before sending login credentials', async () => {
+    const { user, username, password, submit } = setup();
+    await user.type(username, 'admin');
+    await user.type(password, '123');
+    await user.click(submit);
+    expect(postMock).not.toHaveBeenCalled();
+    expect(password).toHaveAccessibleDescription('Enter a 4-digit number.');
+    expect(password).toHaveFocus();
+  });
   let originalTitle: string;
   let originalLanguage: string;
   let description: HTMLMetaElement;
@@ -86,6 +95,8 @@ describe('LoginPage', () => {
     expect(password).toBeRequired();
     expect(password).toHaveAttribute('autocomplete', 'current-password');
     expect(password).toHaveAttribute('type', 'password');
+    expect(password).toHaveAttribute('maxlength', '4');
+    expect(password).toHaveAttribute('inputmode', 'numeric');
   });
 
   it('offers only English in the MUI language selector and keeps removed controls absent', async () => {
@@ -123,22 +134,18 @@ describe('LoginPage', () => {
     ).toBeVisible();
   });
 
-  it('reveals and conceals the same password and updates the toggle accessibility state', async () => {
+  it('keeps the PIN masked without a visibility toggle', async () => {
     const { user, password } = setup();
-    await user.type(password, 'test-password');
+    await user.type(password, '0042');
 
-    const showButton = screen.getByRole('button', { name: 'Show password' });
-    expect(showButton).toHaveAttribute('aria-pressed', 'false');
-    await user.click(showButton);
-
-    expect(password).toHaveAttribute('type', 'text');
-    expect(password).toHaveValue('test-password');
-    const hideButton = screen.getByRole('button', { name: 'Hide password' });
-    expect(hideButton).toHaveAttribute('aria-pressed', 'true');
-    await user.click(hideButton);
-
+    expect(
+      screen.queryByRole('button', { name: 'Show password' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Hide password' }),
+    ).not.toBeInTheDocument();
     expect(password).toHaveAttribute('type', 'password');
-    expect(password).toHaveValue('test-password');
+    expect(password).toHaveValue('0042');
   });
 
   it.each([
@@ -151,7 +158,7 @@ describe('LoginPage', () => {
     {
       name: 'the username is missing',
       usernameValue: '',
-      passwordValue: 'test-password',
+      passwordValue: '0042',
       invalidLabel: 'Username',
     },
     {
@@ -185,7 +192,7 @@ describe('LoginPage', () => {
   it('shows a field error for whitespace-only usernames', async () => {
     const { user, username, password, submit } = setup();
     await user.type(username, '   ');
-    await user.type(password, 'test-password');
+    await user.type(password, '0042');
     await user.click(submit);
 
     expect(username).toHaveAccessibleDescription('Enter your username.');
@@ -199,7 +206,7 @@ describe('LoginPage', () => {
     const storeValue = vi.spyOn(Storage.prototype, 'setItem');
     const { user, username, password, submit } = setup();
     await user.type(username, 'operator');
-    await user.type(password, 'test-password');
+    await user.type(password, '0042');
     await user.click(submit);
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -217,7 +224,7 @@ describe('LoginPage', () => {
     const { user, username, password } = setup();
 
     await user.type(username, 'operator');
-    await user.type(password, 'test-password{Enter}');
+    await user.type(password, '0042{Enter}');
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Bad credentials',
@@ -234,7 +241,7 @@ describe('LoginPage', () => {
       postMock.mockResolvedValue({ status: 401, data: body });
       const { user, username, password, submit } = setup();
       await user.type(username, 'admin');
-      await user.type(password, 'password');
+      await user.type(password, '0042');
       await user.click(submit);
       expect(await screen.findByRole('alert')).toHaveTextContent(
         Object.values(body)[0],
@@ -265,7 +272,7 @@ describe('LoginPage', () => {
     });
     const { user, username, password, submit } = setup();
     await user.type(username, 'admin');
-    await user.type(password, 'password');
+    await user.type(password, '0042');
     await user.click(submit);
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Request validation failed',
@@ -298,7 +305,7 @@ describe('LoginPage', () => {
     });
     const { user, username, password, submit } = setup();
     await user.type(username, 'admin');
-    await user.type(password, 'password');
+    await user.type(password, '0042');
     await user.click(submit);
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Role does not allow this application channel',
@@ -315,7 +322,7 @@ describe('LoginPage', () => {
       });
       const { user, username, password, submit } = setup();
       await user.type(username, 'admin');
-      await user.type(password, 'password');
+      await user.type(password, '0042');
       await user.click(submit);
       expect(await screen.findByRole('alert')).toHaveTextContent(
         status === 401
@@ -340,7 +347,7 @@ describe('LoginPage', () => {
       });
       const { user, username, password, submit } = setup();
       await user.type(username, 'admin');
-      await user.type(password, 'password');
+      await user.type(password, '0042');
       await user.click(submit);
       expect(await screen.findByRole('alert')).toHaveTextContent(
         'Unable to sign in. Check your username and password and try again.',
@@ -356,7 +363,7 @@ describe('LoginPage', () => {
     postMock.mockRejectedValue(new Error('Network error'));
     const { user, username, password, submit } = setup();
     await user.type(username, 'admin');
-    await user.type(password, 'password');
+    await user.type(password, '0042');
     await user.click(submit);
     expect(await screen.findByRole('alert')).toHaveTextContent('Network error');
   });
@@ -380,10 +387,7 @@ describe('LoginPage', () => {
       </MemoryRouter>,
     );
     await user.type(screen.getByRole('textbox', { name: 'Username' }), 'admin');
-    await user.type(
-      screen.getByLabelText('Password', { exact: true }),
-      'password',
-    );
+    await user.type(screen.getByLabelText('Password', { exact: true }), '0042');
     const submit = screen.getByRole('button', { name: 'Sign In' });
     await user.click(submit);
     expect(submit).toBeDisabled();
@@ -409,10 +413,7 @@ describe('LoginPage', () => {
       </MemoryRouter>,
     );
     await user.type(screen.getByRole('textbox', { name: 'Username' }), 'admin');
-    await user.type(
-      screen.getByLabelText('Password', { exact: true }),
-      'password',
-    );
+    await user.type(screen.getByLabelText('Password', { exact: true }), '0042');
     await user.click(screen.getByRole('button', { name: 'Sign In' }));
     const signal = postMock.mock.calls[0][2]?.signal as AbortSignal;
     view.unmount();

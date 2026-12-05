@@ -7,7 +7,6 @@ import {
   Box,
   Button,
   FormLabel,
-  IconButton,
   InputAdornment,
   MenuItem,
   Paper,
@@ -19,19 +18,18 @@ import logo from '../../assets/logo.png';
 import LanguageIcon from '@mui/icons-material/Language';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import PersonOutlineIcon from '@mui/icons-material/PersonOutlined';
-import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
-import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined';
 import { ProductionChart } from './ProductionChart';
 import { getLandingPath, signIn } from './session';
 import type { SignInError } from './session';
 import { useSession } from './useSession';
+import { isValidPin } from '../../components/pinValidation';
+import { PasswordField } from '../../components/PasswordField';
 import './login.css';
 
 export function LoginPage() {
   const { t, i18n } = useTranslation('translation');
   const session = useSession();
   const [signInError, setSignInError] = useState<SignInError | null>(null);
-  const [showPassword, setShowPassword] = useState(false);
   const [credentials, setCredentials] = useState({
     username: '',
     password: '',
@@ -45,7 +43,7 @@ export function LoginPage() {
   const usernameRequired = submitted && !credentials.username.trim();
   const usernameError = usernameRequired;
   const passwordRequired = submitted && !credentials.password.trim();
-  const passwordError = passwordRequired;
+  const passwordError = submitted && !isValidPin(credentials.password);
   const formError = signInError
     ? typeof signInError === 'string'
       ? t(`auth.errors.${signInError}`)
@@ -71,7 +69,7 @@ export function LoginPage() {
     setCredentials({ username, password });
     setSubmitted(true);
     setSignInError(null);
-    if (!username || !password.trim()) {
+    if (!username || !isValidPin(password)) {
       event.currentTarget
         .querySelector<HTMLInputElement>(!username ? '#username' : '#password')
         ?.focus();
@@ -239,60 +237,26 @@ export function LoginPage() {
             >
               {t('login.password')}
             </FormLabel>
-            <TextField
+            <PasswordField
               id="password"
-              disabled={signingIn}
               name="password"
+              placeholder={t('login.passwordPlaceholder')}
+              showVisibilityToggle={false}
               value={credentials.password}
-              onChange={(event) => {
-                setCredentials({
-                  ...credentials,
-                  password: event.target.value,
-                });
+              onChange={(password) => {
+                setCredentials((current) => ({ ...current, password }));
                 setSignInError(null);
               }}
+              disabled={signingIn}
+              autoComplete="current-password"
               error={passwordError}
               helperText={
                 passwordRequired
                   ? t('login.errors.passwordRequired')
-                  : undefined
+                  : passwordError
+                    ? t('pin.invalid')
+                    : undefined
               }
-              type={showPassword ? 'text' : 'password'}
-              placeholder={t('login.passwordPlaceholder')}
-              autoComplete="current-password"
-              required
-              fullWidth
-              slotProps={{
-                input: {
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <LockOutlinedIcon fontSize="small" />
-                    </InputAdornment>
-                  ),
-                  endAdornment: (
-                    <InputAdornment position="end">
-                      <IconButton
-                        type="button"
-                        aria-label={t(
-                          showPassword
-                            ? 'login.hidePassword'
-                            : 'login.showPassword',
-                        )}
-                        aria-pressed={showPassword}
-                        onClick={() => setShowPassword((value) => !value)}
-                        edge="end"
-                        size="small"
-                      >
-                        {showPassword ? (
-                          <VisibilityOffOutlinedIcon fontSize="small" />
-                        ) : (
-                          <VisibilityOutlinedIcon fontSize="small" />
-                        )}
-                      </IconButton>
-                    </InputAdornment>
-                  ),
-                },
-              }}
             />
           </Box>
           <Button

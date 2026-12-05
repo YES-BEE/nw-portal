@@ -78,7 +78,7 @@
 .auth-form-section {
   width: 52%;
   display: grid;
-  grid-template-columns: minmax(0, 490px);
+  grid-template-columns: minmax(0, 420px);
   grid-template-rows: auto 1fr;
   gap: 24px;
   align-items: center;
@@ -90,7 +90,7 @@
   justify-self: end;
 }
 .auth-card.MuiPaper-root {
-  width: min(100%, 490px);
+  width: min(100%, 420px);
   border-radius: 13px;
   padding: 38px 43px 22px;
   box-shadow: 0 20px 55px #0006;

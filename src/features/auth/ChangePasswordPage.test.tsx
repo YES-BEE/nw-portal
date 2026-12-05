@@ -88,6 +88,22 @@ function page(path = '/reports', landingLoader?: () => Promise<null>) {
 }
 
 describe('secured password change page', () => {
+  it('requires complete PINs for both current and new passwords', async () => {
+    const user = userEvent.setup();
+    const view = page('/change-password');
+    try {
+      const current = await screen.findByLabelText(/Current password/);
+      const next = screen.getByLabelText(/New password/);
+      await user.type(current, '123');
+      await user.type(next, '45');
+      await user.click(screen.getByRole('button', { name: 'Change password' }));
+      expect(current).toHaveAccessibleDescription('Enter a 4-digit number.');
+      expect(next).toHaveAccessibleDescription('Enter a 4-digit number.');
+      expect(apiClient.post).not.toHaveBeenCalled();
+    } finally {
+      view.dispose();
+    }
+  });
   it('keeps cleared password inputs hidden while the successful landing navigation is pending', async () => {
     let finishLanding!: (value: null) => void;
     const landing = new Promise<null>((resolve) => {
@@ -97,11 +113,8 @@ describe('secured password change page', () => {
     const view = page('/change-password', () => landing);
     try {
       await screen.findByRole('heading', { name: 'Change password' });
-      await user.type(
-        screen.getByLabelText(/Current password/),
-        'current-password',
-      );
-      await user.type(screen.getByLabelText(/New password/), 'new-password');
+      await user.type(screen.getByLabelText(/Current password/), '0042');
+      await user.type(screen.getByLabelText(/New password/), '5678');
       await user.click(screen.getByRole('button', { name: 'Change password' }));
       await waitFor(() =>
         expect(view.router.state.navigation.state).toBe('loading'),
@@ -171,11 +184,8 @@ describe('secured password change page', () => {
         screen.getByLabelText(/Current password/),
       ).toHaveAccessibleDescription('Enter your current password.');
       expect(apiClient.post).not.toHaveBeenCalled();
-      await user.type(
-        screen.getByLabelText(/Current password/),
-        ' initial password ',
-      );
-      await user.type(screen.getByLabelText(/New password/), ' new password ');
+      await user.type(screen.getByLabelText(/Current password/), '0042');
+      await user.type(screen.getByLabelText(/New password/), '5678');
       await user.click(screen.getByRole('button', { name: 'Change password' }));
       expect(
         await screen.findByRole('heading', { name: 'Reports' }),
@@ -184,8 +194,8 @@ describe('secured password change page', () => {
         1,
         'auth/change-password',
         {
-          currentPassword: ' initial password ',
-          newPassword: ' new password ',
+          currentPassword: '0042',
+          newPassword: '5678',
         },
         expect.any(Object),
       );
@@ -198,8 +208,8 @@ describe('secured password change page', () => {
       expect(readSession()?.refreshToken).toBe('replacement-refresh-token');
       expect(readSession()?.profile?.must_change_password).toBe(false);
       const stored = sessionStorage.getItem(SESSION_STORAGE_KEY)!;
-      expect(stored).not.toContain(' initial password ');
-      expect(stored).not.toContain(' new password ');
+      expect(stored).not.toContain('0042');
+      expect(stored).not.toContain('5678');
     } finally {
       view.dispose();
     }
@@ -217,8 +227,8 @@ describe('secured password change page', () => {
     const view = page();
     try {
       await screen.findByRole('heading', { name: 'Change password' });
-      await user.type(screen.getByLabelText(/Current password/), 'wrong');
-      await user.type(screen.getByLabelText(/New password/), 'new-password');
+      await user.type(screen.getByLabelText(/Current password/), '9999');
+      await user.type(screen.getByLabelText(/New password/), '5678');
       await user.click(screen.getByRole('button', { name: 'Change password' }));
       expect(await screen.findByRole('alert')).toHaveTextContent(
         'Current password is incorrect',
@@ -253,11 +263,8 @@ describe('secured password change page', () => {
     const view = page();
     try {
       await screen.findByRole('heading', { name: 'Change password' });
-      await user.type(
-        screen.getByLabelText(/Current password/),
-        'initial-password',
-      );
-      await user.type(screen.getByLabelText(/New password/), 'new-password');
+      await user.type(screen.getByLabelText(/Current password/), '0042');
+      await user.type(screen.getByLabelText(/New password/), '5678');
       await user.click(screen.getByRole('button', { name: 'Change password' }));
       expect(await screen.findByRole('alert')).toHaveTextContent(
         'Session service unavailable',
@@ -288,11 +295,8 @@ describe('secured password change page', () => {
     const view = page();
     try {
       await screen.findByRole('heading', { name: 'Change password' });
-      await user.type(
-        screen.getByLabelText(/Current password/),
-        'initial-password',
-      );
-      await user.type(screen.getByLabelText(/New password/), 'new-password');
+      await user.type(screen.getByLabelText(/Current password/), '0042');
+      await user.type(screen.getByLabelText(/New password/), '5678');
       await user.click(screen.getByRole('button', { name: 'Change password' }));
       const button = screen.getByRole('button', { name: 'Please wait...' });
       expect(button).toBeDisabled();

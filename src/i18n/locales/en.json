@@ -1,4 +1,4 @@
-{
+﻿{
   "common": {
     "loading": "Loading...",
     "pagination": {
@@ -250,8 +250,8 @@
       "unchanged": "The service did not confirm a password change. Review your details and try again."
     },
     "placeholders": {
-      "currentPassword": "Enter your current password",
-      "newPassword": "Enter a new password"
+      "currentPassword": "Enter your current 4-digit PIN",
+      "newPassword": "Enter a new 4-digit PIN"
     }
   },
   "access": {
@@ -387,7 +387,7 @@
       "noAssignments": "No processes assigned.",
       "usernamePlaceholder": "Enter a username",
       "displayNamePlaceholder": "Enter the user's full name",
-      "initialPasswordPlaceholder": "Enter an initial password"
+      "initialPasswordPlaceholder": "Enter a 4-digit initial PIN"
     },
     "roles": {
       "description": "Manage roles, module assignments, and application access.",
@@ -839,7 +839,7 @@
     "username": "Username",
     "password": "Password",
     "usernamePlaceholder": "Enter your username",
-    "passwordPlaceholder": "Enter your password",
+    "passwordPlaceholder": "Enter your 4-digit PIN",
     "showPassword": "Show password",
     "hidePassword": "Hide password"
   },
@@ -1102,5 +1102,10 @@
     },
     "createdSuccess": "Lot created successfully.",
     "storageUnitLocation": "Storage Unit {{code}}"
+  },
+  "pin": {
+    "invalid": "Enter a 4-digit number.",
+    "show": "Show PIN",
+    "hide": "Hide PIN"
   }
 }

@@ -7,17 +7,14 @@ import {
   Box,
   Button,
   CircularProgress,
-  IconButton,
-  InputAdornment,
   Paper,
   Stack,
-  TextField,
   Typography,
 } from '@mui/material';
 import LockResetOutlinedIcon from '@mui/icons-material/LockResetOutlined';
-import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
-import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined';
 import logo from '../../assets/logo.png';
+import { PasswordField } from '../../components/PasswordField';
+import { isValidPin } from '../../components/pinValidation';
 import { useSession } from './useSession';
 import {
   changeSessionPassword,
@@ -39,10 +36,6 @@ export function ChangePasswordPage() {
     newPassword: '',
   });
   const [submitted, setSubmitted] = useState(false);
-  const [visible, setVisible] = useState({
-    currentPassword: false,
-    newPassword: false,
-  });
   const [saving, setSaving] = useState(false);
   const [phase, setPhase] = useState<'password' | 'finishing' | 'redirecting'>(
     session?.passwordChangePending ? 'finishing' : 'password',
@@ -63,8 +56,10 @@ export function ChangePasswordPage() {
     (field === 'currentPassword' && failure?.kind === 'credentials'
       ? failure.message
       : undefined) ||
-    (submitted && !values[field].trim()
-      ? t(`passwordChange.required.${field}`)
+    (submitted && !isValidPin(values[field])
+      ? !values[field]
+        ? t(`passwordChange.required.${field}`)
+        : t('pin.invalid')
       : undefined);
   return (
     <Box
@@ -94,7 +89,8 @@ export function ChangePasswordPage() {
           setSubmitted(true);
           if (
             !finishing &&
-            (!values.currentPassword.trim() || !values.newPassword.trim())
+            (!isValidPin(values.currentPassword) ||
+              !isValidPin(values.newPassword))
           )
             return;
           const controller = new AbortController();
@@ -179,45 +175,12 @@ export function ChangePasswordPage() {
           </Box>
           {!finishing &&
             (['currentPassword', 'newPassword'] as const).map((field) => (
-              <TextField
-                placeholder={t(`passwordChange.placeholders.${field}`)}
+              <PasswordField
                 key={field}
-                fullWidth
-                required
+                placeholder={t(`passwordChange.placeholders.${field}`)}
                 disabled={saving}
-                type={visible[field] ? 'text' : 'password'}
-                slotProps={{
-                  input: {
-                    endAdornment: (
-                      <InputAdornment position="end">
-                        <IconButton
-                          type="button"
-                          edge="end"
-                          disabled={saving}
-                          aria-label={t(
-                            visible[field]
-                              ? `passwordChange.hide.${field}`
-                              : `passwordChange.show.${field}`,
-                          )}
-                          aria-pressed={visible[field]}
-                          onMouseDown={(event) => event.preventDefault()}
-                          onClick={() =>
-                            setVisible((current) => ({
-                              ...current,
-                              [field]: !current[field],
-                            }))
-                          }
-                        >
-                          {visible[field] ? (
-                            <VisibilityOffOutlinedIcon fontSize="small" />
-                          ) : (
-                            <VisibilityOutlinedIcon fontSize="small" />
-                          )}
-                        </IconButton>
-                      </InputAdornment>
-                    ),
-                  },
-                }}
+                showLabel={t(`passwordChange.show.${field}`)}
+                hideLabel={t(`passwordChange.hide.${field}`)}
                 autoFocus={field === 'currentPassword'}
                 autoComplete={
                   field === 'currentPassword'
@@ -228,10 +191,10 @@ export function ChangePasswordPage() {
                 value={values[field]}
                 error={!!fieldError(field)}
                 helperText={fieldError(field)}
-                onChange={(event) => {
+                onChange={(value) => {
                   setValues((current) => ({
                     ...current,
-                    [field]: event.target.value,
+                    [field]: value,
                   }));
                   setFailure((current) =>
                     current?.kind === 'credentials' &&

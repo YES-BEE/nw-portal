@@ -188,10 +188,7 @@ describe('backend user listing', () => {
       screen.getByRole('textbox', { name: /Display Name/ }),
       ' Process Manager ',
     );
-    await user.type(
-      screen.getByLabelText(/Initial Password/),
-      ' password with spaces ',
-    );
+    await user.type(screen.getByLabelText(/Initial Password/), '0042');
     const role = screen.getByRole('combobox', { name: /Role/ });
     await waitFor(() =>
       expect(role).not.toHaveAttribute('aria-disabled', 'true'),
@@ -224,7 +221,7 @@ describe('backend user listing', () => {
       {
         username: 'new.manager',
         displayName: 'Process Manager',
-        initialPassword: ' password with spaces ',
+        initialPassword: '0042',
         status: 'ACTIVE',
         role: 'ADMIN_IT',
         processAssignments: [],

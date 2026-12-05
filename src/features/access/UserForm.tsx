@@ -20,6 +20,8 @@ import type {
   UsersFailure,
   UserProcessAssignmentRequest,
 } from './types';
+import { PasswordField } from '../../components/PasswordField';
+import { isValidPin } from '../../components/pinValidation';
 import { UserProcessSelect } from './UserProcessSelect';
 import { UserRoleSelect } from './UserRoleSelect';
 import { UsersError } from './usersFailure';
@@ -78,13 +80,15 @@ export function UserForm({
   const requiredErrors = {
     username: !draft.username.trim(),
     displayName: !draft.displayName.trim(),
-    initialPassword: !!onCreate && !draft.initialPassword.trim(),
+    initialPassword: !!onCreate && !isValidPin(draft.initialPassword),
     role: !draft.role.trim(),
   };
   const fieldError = (field: keyof typeof requiredErrors) =>
     failure?.fieldErrors?.[field] ||
     (submitted && requiredErrors[field]
-      ? t(`access.users.required.${field}`)
+      ? field === 'initialPassword' && draft.initialPassword
+        ? t('pin.invalid')
+        : t(`access.users.required.${field}`)
       : undefined);
   function update(field: keyof typeof requiredErrors, value: string) {
     setDraft((current) => ({
@@ -227,15 +231,13 @@ export function UserForm({
           />
         )}
         {onCreate && (
-          <TextField
+          <PasswordField
             placeholder={t('access.users.initialPasswordPlaceholder')}
             label={t('access.users.initialPassword')}
-            type="password"
             autoComplete="new-password"
-            required
             disabled={saving}
             value={draft.initialPassword}
-            onChange={(event) => update('initialPassword', event.target.value)}
+            onChange={(value) => update('initialPassword', value)}
             error={!!fieldError('initialPassword')}
             helperText={fieldError('initialPassword')}
             sx={{ mt: 2.5, width: { xs: '100%', sm: 320 } }}
