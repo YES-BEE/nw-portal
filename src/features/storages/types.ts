@@ -1,54 +1,25 @@
-// AssetAdministrationController.UnitCommand and unit(id).
+// Standalone StorageUnitController contract.
 export interface StorageUnitRecord {
   id: string;
-  station_id: string;
-  storage_area_id: string;
   code: string;
   name: string;
   active: boolean;
   version: number;
 }
-// MasterDataController.STORAGE_SELECT (storage-locations list/detail/status).
+// Shared projection for list, detail, create, update and status.
 export interface StorageUnitResponse extends StorageUnitRecord {
-  station_code: string;
-  storage_area_code: string;
+  tag_id: string | null;
+  nfc_uid: string | null;
+  tag_name: string | null;
+  occupied: boolean;
 }
 export interface StorageUnitRequest {
   code: string;
   name: string;
-  nfcUids?: string[];
-}
-export type UpdateStorageUnitRequest = Pick<
-  StorageUnitRequest,
-  'code' | 'name'
->;
-export interface StorageUnitStatusRequest {
-  active: boolean;
-}
-export interface StorageAreaOptionResponse {
-  id: string;
-  station_id: string;
-  station_code: string;
-  code: string;
-  name: string;
-  active: boolean;
-}
-export interface StorageAreaResponse extends StorageAreaOptionResponse {
-  description: string | null;
-  version: number;
-  nfc_uid: string | null;
-}
-export interface StorageAreaRequest {
-  stationId: string;
-  storageNumber: string;
-  name?: string;
-  description?: string;
   tagId: string;
 }
-export interface StorageStationOption {
-  id: string;
-  code: string;
-  name: string;
+export type UpdateStorageUnitRequest = StorageUnitRequest;
+export interface StorageUnitStatusRequest {
   active: boolean;
 }
 export interface StorageTagOptionResponse {
@@ -76,18 +47,6 @@ export interface StorageFailure {
   status?: number;
   code?: string;
   fieldErrors?: Partial<
-    Record<
-      | 'code'
-      | 'name'
-      | 'nfcUids'
-      | 'storageAreaId'
-      | 'stationId'
-      | 'stationNumber'
-      | 'storageNumber'
-      | 'description'
-      | 'tagId'
-      | 'nfcUid',
-      string
-    >
+    Record<'code' | 'name' | 'nfcUids' | 'tagId' | 'nfcUid', string>
   >;
 }

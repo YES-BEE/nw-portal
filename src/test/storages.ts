@@ -1,26 +1,17 @@
 import type {
-  StorageAreaOptionResponse,
   StorageUnitResponse,
   StorageTagOptionResponse,
 } from '../features/storages/types';
-export const storageAreaResponse: StorageAreaOptionResponse = {
-  id: 'area-1',
-  station_id: 'station-1',
-  station_code: '03',
-  code: 'AREA-001',
-  name: 'Holding Area',
-  active: true,
-};
 export const storageUnitResponse: StorageUnitResponse = {
   id: 'unit-1',
-  station_id: 'station-1',
-  station_code: '03',
-  storage_area_id: 'area-1',
-  storage_area_code: 'AREA-001',
   code: 'ST-001',
   name: 'Holding Unit',
   active: true,
   version: 0,
+  tag_id: 'current-tag',
+  nfc_uid: 'PRIVATE-STORAGE-UID',
+  tag_name: 'Holding Unit Tag',
+  occupied: false,
 };
 export const storageTags: StorageTagOptionResponse[] = [
   {

@@ -4,11 +4,7 @@ import {
   styleRouteResponse,
   styleProcessOptions,
 } from '../test/styles';
-import {
-  storageAreaResponse,
-  storageUnitResponse,
-  storageTags,
-} from '../test/storages';
+import { storageUnitResponse, storageTags } from '../test/storages';
 import {
   lotResponse,
   lotEvent,
@@ -44,7 +40,7 @@ afterAll(() => {
 });
 
 beforeEach(() => {
-  vi.spyOn(apiClient, 'get').mockImplementation(async (url, config) => ({
+  vi.spyOn(apiClient, 'get').mockImplementation(async (url) => ({
     status: 200,
     data:
       url === 'reports/catalog'
@@ -62,19 +58,17 @@ beforeEach(() => {
                 ? styleRouteResponse
                 : url.startsWith('styles/')
                   ? { ...styleResponse, id: url.slice('styles/'.length) }
-                  : url === 'storage-areas'
-                    ? apiPage([storageAreaResponse], config?.params, 100)
-                    : url.startsWith('storage-locations/')
+                  : url.startsWith('storage-units/')
+                    ? {
+                        ...storageUnitResponse,
+                        id: url.slice('storage-units/'.length),
+                      }
+                    : url.startsWith('processes/')
                       ? {
-                          ...storageUnitResponse,
-                          id: url.slice('storage-locations/'.length),
+                          ...processResponse,
+                          id: url.slice('processes/'.length),
                         }
-                      : url.startsWith('processes/')
-                        ? {
-                            ...processResponse,
-                            id: url.slice('processes/'.length),
-                          }
-                        : apiPage([], undefined, 10),
+                      : apiPage([], undefined, 10),
   }));
   vi.spyOn(apiClient, 'post').mockResolvedValue({ status: 204, data: null });
   seedTestData();

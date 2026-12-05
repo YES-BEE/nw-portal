@@ -135,6 +135,8 @@ function isLot(value: unknown): value is LotResponse {
       integer(row.current_route_sequence)) &&
     nullableText(row.current_location_type) &&
     nullableText(row.current_location_id) &&
+    (row.storage_unit_code === undefined ||
+      nullableText(row.storage_unit_code)) &&
     date(row.created_at) &&
     (row.completed_at === null || date(row.completed_at)) &&
     integer(row.version)

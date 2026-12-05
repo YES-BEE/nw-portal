@@ -31,7 +31,9 @@ export function useLotLabels() {
       const known = statuses.find((status) => status === value);
       return known ? t(`lots.statusValues.${known}`) : value;
     },
-    locationLabel: (value: string | null) => {
+    locationLabel: (value: string | null, unitCode?: string | null) => {
+      if (value === 'STORAGE' && unitCode)
+        return t('lots.storageUnitLocation', { code: unitCode });
       if (!value) return t('common.notProvided');
       const known = locations.find((location) => location === value);
       return known ? t(`lots.locationValues.${known}`) : value;

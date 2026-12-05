@@ -348,7 +348,10 @@ function LotWorkspace({
                     />
                   </TableCell>
                   <TableCell>
-                    {labels.locationLabel(lot.current_location_type)}
+                    {labels.locationLabel(
+                      lot.current_location_type,
+                      lot.storage_unit_code,
+                    )}
                   </TableCell>
                   <TableCell>{formatDateTime(lot.created_at)}</TableCell>
                   <TableCell>

@@ -1,4 +1,4 @@
-﻿{
+{
   "common": {
     "loading": "Loading...",
     "pagination": {
@@ -638,23 +638,23 @@
   "storages": {
     "detailsTitle": "Storage Unit Details",
     "detailsPageTitle": "Storage Unit Details | NW Track",
-    "detailsDescription": "View the storage unit and its owning storage area and station.",
+    "detailsDescription": "View the Storage Unit, its NFC tag and availability.",
     "backToList": "Back to Storage Units",
     "viewNamed": "View storage unit {{number}}",
     "pageTitle": "NW Track | Storage Configurations",
-    "pageDescription": "Create storage areas and manage the storage units within them.",
+    "pageDescription": "Manage standalone Storage Units. Each unit holds one lot at a time.",
     "title": "Storage Configurations",
     "existing": "Storage Units",
     "add": "Add Storage Unit",
     "edit": "Edit Storage Unit",
     "number": "Storage Unit Code",
     "description": "Description",
-    "tag": "NFC Tags",
+    "tag": "NFC Tag",
     "actions": "Actions",
     "numberPlaceholder": "Enter a unit code",
     "descriptionPlaceholder": "Describe the storage location",
-    "formDescription": "Choose an existing storage area, enter the unit code and name, and optionally assign registered NFC tags.",
-    "selectTag": "Select optional NFC tags",
+    "formDescription": "Enter a unit code and name, and select exactly one registered NFC tag.",
+    "selectTag": "Select an NFC tag",
     "empty": "No storage units configured",
     "editAction": "Edit",
     "deleteAction": "Deactivate",
@@ -669,19 +669,15 @@
     "errors": {
       "numberRequired": "Enter a storage unit code.",
       "tagRequired": "Select an NFC tag for this storage.",
-      "stationRequired": "Enter a station number.",
-      "nameRequired": "Enter a storage unit name.",
-      "areaRequired": "Select a storage area."
+      "nameRequired": "Enter a storage unit name."
     },
-    "station": "Station Number",
-    "stationPlaceholder": "e.g. 03",
     "status": "Status",
     "search": "Search storage units",
-    "searchPlaceholder": "Search by unit code, name, area or station",
+    "searchPlaceholder": "Search by unit code, name or tag",
     "noMatches": "No storage units match your search.",
     "currentTag": "Current tag",
     "noTag": "No tag assigned",
-    "noTags": "No available tags. You can create the unit without NFC tags.",
+    "noTags": "Register an available NFC tag before creating a Storage Unit.",
     "saving": "Saving...",
     "reload": "Reload storage units",
     "restore": "Activate",
@@ -696,7 +692,7 @@
       "access": "You do not have access to this storage unit.",
       "validation": "Review the storage details and try again.",
       "invalidRequest": "The storage request could not be accepted. Review the details and try again.",
-      "notFound": "This storage unit or its selected storage area is no longer available. Reload the list.",
+      "notFound": "This Storage Unit or selected NFC tag is no longer available. Reload the list.",
       "conflict": "This change conflicts with the current storage configuration. Reload and review the details.",
       "service": "The service is temporarily unavailable. Try again.",
       "network": "Unable to reach the service. Check your connection and try again.",
@@ -704,32 +700,12 @@
       "http": "The storage request could not be completed. Try again."
     },
     "name": "Storage Unit Name",
-    "area": "Storage Area",
-    "selectArea": "Select a storage area",
-    "stationDerived": "The station is inherited from the selected storage area.",
-    "editDescription": "Update the unit code and name. Its storage area and station stay fixed.",
-    "noAreas": "No active storage areas are available. Create a storage area first.",
-    "tagsOptional": "Select registered tags to assign to this unit when it is created.",
-    "areas": {
-      "title": "Storage Areas",
-      "add": "Add Storage Area",
-      "number": "Storage Area Number",
-      "name": "Storage Area Name",
-      "notes": "Description",
-      "tag": "Area NFC Tag",
-      "description": "Select a station and one registered NFC tag. You can create storage units under this area after saving.",
-      "tagRequired": "Exactly one registered NFC tag is required for an area. Unit NFC tags are optional.",
-      "noTags": "An available registered NFC tag is required to create an area. Register a tag in NFC Tag Configurations first.",
-      "required": "This field is required.",
-      "save": "Save Storage Area",
-      "saved": "Storage area saved. Add a unit under this area.",
-      "search": "Search storage areas",
-      "empty": "No storage areas found.",
-      "addUnit": "Add unit",
-      "addUnitNamed": "Add unit under area {{number}}",
-      "loading": "Loading storage areas",
-      "noStations": "No active stations are available. Configure an active station before creating an area."
-    }
+    "editDescription": "Update the unit code, name or NFC tag.",
+    "tagRequired": "Exactly one registered NFC tag is required.",
+    "occupancy": "Availability",
+    "occupied": "Occupied",
+    "emptyUnit": "Empty",
+    "occupiedTagLocked": "Retrieve the lot before replacing this unit NFC tag."
   },
   "tags": {
     "details": {
@@ -747,7 +723,6 @@
       "MACHINE": "Machine",
       "STATION": "Station",
       "TROLLEY": "Trolley",
-      "STORAGE_AREA": "Storage Area",
       "STORAGE_UNIT": "Storage Unit"
     },
     "pageTitle": "NW Track | Tag Management",
@@ -1125,6 +1100,7 @@
       "invalidResponse": "The service returned an unexpected response. Try again or contact your administrator.",
       "http": "The lot request could not be completed. Try again."
     },
-    "createdSuccess": "Lot created successfully."
+    "createdSuccess": "Lot created successfully.",
+    "storageUnitLocation": "Storage Unit {{code}}"
   }
 }

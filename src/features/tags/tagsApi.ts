@@ -17,7 +17,6 @@ export interface TagResponse {
   station_id: string | null;
   process_id: string | null;
   machine_id: string | null;
-  storage_area_id: string | null;
   storage_location_id: string | null;
   version: number;
 }
@@ -168,7 +167,6 @@ function hasTagReferences(details: Record<string, unknown>): boolean {
     'station_id',
     'process_id',
     'machine_id',
-    'storage_area_id',
     'storage_location_id',
   ] as const;
   return (

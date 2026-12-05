@@ -18,7 +18,6 @@ export const tag: TagDetailsResponse = {
   station_id: null,
   process_id: null,
   machine_id: null,
-  storage_area_id: null,
   storage_location_id: null,
   version: 0,
 };

@@ -79,11 +79,18 @@ function StorageDetails({ storageId }: { storageId?: string }) {
         <ConfigurationDetails
           fields={[
             { label: t('storages.number'), value: state.record.code },
-            { label: t('storages.station'), value: state.record.station_code },
             { label: t('storages.name'), value: state.record.name },
             {
-              label: t('storages.area'),
-              value: state.record.storage_area_code,
+              label: t('storages.tag'),
+              value: state.record.tag_name ?? t('storages.noTag'),
+            },
+            {
+              label: t('storages.occupancy'),
+              value: t(
+                state.record.occupied
+                  ? 'storages.occupied'
+                  : 'storages.emptyUnit',
+              ),
             },
             {
               label: t('storages.status'),

@@ -559,7 +559,7 @@ export function FactoryTvView({ onExit }: { onExit: () => void }) {
                   {[
                     'Style / Lot',
                     'Quantity',
-                    'Station / Process',
+                    'Location / Process',
                     'Status',
                     'Progress',
                   ].map((label) => (
@@ -598,7 +598,11 @@ export function FactoryTvView({ onExit }: { onExit: () => void }) {
                         <Typography
                           sx={{ fontSize: 'inherit', fontWeight: 700 }}
                         >
-                          {lot.current_station || '\u2014'}
+                          {lot.current_location_type === 'STORAGE'
+                            ? lot.location_label || 'Storage Unit'
+                            : lot.current_station ||
+                              lot.location_label ||
+                              '\u2014'}
                         </Typography>
                         <Typography
                           sx={{
@@ -606,7 +610,9 @@ export function FactoryTvView({ onExit }: { onExit: () => void }) {
                             color: '#475569',
                           }}
                         >
-                          {lot.current_process || '\u2014'}
+                          {lot.current_location_type === 'STORAGE'
+                            ? '\u2014'
+                            : lot.current_process || '\u2014'}
                         </Typography>
                       </TableCell>
                       <TableCell>

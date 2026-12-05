@@ -32,8 +32,6 @@ import { usePageMetadata } from '../../app/usePageMetadata';
 import { getStorageUnits, storageFailure } from './storagesApi';
 import { StorageFailureAlert } from './StorageFailureAlert';
 import { StorageForm } from './StorageForm';
-import { StorageAreaForm } from './StorageAreaForm';
-import { StorageAreasPanel } from './StorageAreasPanel';
 import { StorageStatusDialog } from './StorageStatusDialog';
 import type { StorageUnitResponse } from './types';
 
@@ -42,14 +40,10 @@ export function StorageConfigurationsPage() {
   const list = usePagedList(getStorageUnits);
   const [form, setForm] = useState<{
     id?: string;
-    areaId?: string;
-    kind?: 'area';
   } | null>(null);
-  const [areasVersion, setAreasVersion] = useState(0);
   const [pendingStatus, setPendingStatus] =
     useState<StorageUnitResponse | null>(null);
   const [toast, setToast] = useState(false);
-  const [areaSaved, setAreaSaved] = useState(false);
   usePageMetadata(t('storages.pageTitle'), t('storages.pageDescription'));
   const items = list.state.status === 'ready' ? list.state.data.items : [];
   const busy = !!form || !!pendingStatus;
@@ -59,7 +53,6 @@ export function StorageConfigurationsPage() {
     list.reload();
   }
   function saved() {
-    setAreaSaved(false);
     setToast(true);
     reload();
   }
@@ -95,17 +88,6 @@ export function StorageConfigurationsPage() {
         </Box>
         <Stack direction="row" spacing={1}>
           <Button
-            variant="outlined"
-            startIcon={<AddIcon />}
-            disabled={busy}
-            onClick={() => {
-              setToast(false);
-              setForm({ kind: 'area' });
-            }}
-          >
-            {t('storages.areas.add')}
-          </Button>
-          <Button
             variant="contained"
             startIcon={<AddIcon />}
             disabled={busy}
@@ -118,14 +100,6 @@ export function StorageConfigurationsPage() {
           </Button>
         </Stack>
       </Stack>
-      <StorageAreasPanel
-        key={areasVersion}
-        busy={busy}
-        onAddUnit={(areaId) => {
-          setToast(false);
-          setForm({ areaId });
-        }}
-      />
       {list.state.status === 'error' && (
         <StorageFailureAlert
           failure={storageFailure(list.state.error)}
@@ -172,8 +146,8 @@ export function StorageConfigurationsPage() {
                   [
                     'number',
                     'name',
-                    'area',
-                    'station',
+                    'tag',
+                    'occupancy',
                     'status',
                     'actions',
                   ] as const
@@ -203,8 +177,16 @@ export function StorageConfigurationsPage() {
                     {record.code}
                   </TableCell>
                   <TableCell>{record.name}</TableCell>
-                  <TableCell>{record.storage_area_code}</TableCell>
-                  <TableCell>{record.station_code}</TableCell>
+                  <TableCell>
+                    {record.tag_name ?? t('storages.noTag')}
+                  </TableCell>
+                  <TableCell>
+                    {t(
+                      record.occupied
+                        ? 'storages.occupied'
+                        : 'storages.emptyUnit',
+                    )}
+                  </TableCell>
                   <TableCell>
                     <Chip
                       size="small"
@@ -307,23 +289,10 @@ export function StorageConfigurationsPage() {
           />
         )}
       </Paper>
-      {form?.kind === 'area' && (
-        <StorageAreaForm
-          onClose={() => setForm(null)}
-          onReload={reload}
-          onSaved={(area) => {
-            setAreasVersion((value) => value + 1);
-            setAreaSaved(true);
-            setToast(true);
-            setForm({ areaId: area.id });
-          }}
-        />
-      )}
-      {form && form.kind !== 'area' && (
+      {form && (
         <StorageForm
-          key={form.id || form.areaId || 'create'}
+          key={form.id || 'create'}
           storageId={form.id}
-          initialAreaId={form.areaId}
           onClose={() => setForm(null)}
           onSaved={saved}
           onReload={reload}
@@ -341,7 +310,7 @@ export function StorageConfigurationsPage() {
         open={toast}
         autoHideDuration={3500}
         onClose={() => setToast(false)}
-        message={t(areaSaved ? 'storages.areas.saved' : 'storages.saved')}
+        message={t('storages.saved')}
       />
     </>
   );

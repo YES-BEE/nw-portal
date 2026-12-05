@@ -4,8 +4,6 @@ import {
   Alert,
   Box,
   Button,
-  Checkbox,
-  Chip,
   CircularProgress,
   IconButton,
   MenuItem,
@@ -18,7 +16,6 @@ import CloseIcon from '@mui/icons-material/Close';
 import {
   createStorageUnit,
   getStorageUnit,
-  getStorageAreaOptions,
   getStorageTags,
   storageFailure,
   updateStorageUnit,
@@ -26,31 +23,26 @@ import {
 import { StorageFailureAlert } from './StorageFailureAlert';
 import type {
   StorageUnitResponse,
-  StorageAreaOptionResponse,
   StorageFailure,
   StorageTagOptionResponse,
 } from './types';
 
 export function StorageForm({
   storageId,
-  initialAreaId,
   onClose,
   onSaved,
   onReload,
 }: {
   storageId?: string;
-  initialAreaId?: string;
   onClose: () => void;
   onSaved: () => void;
   onReload: () => void;
 }) {
   const { t } = useTranslation('translation');
   const [source, setSource] = useState<StorageUnitResponse | null>(null);
-  const [areas, setAreas] = useState<StorageAreaOptionResponse[]>([]);
   const [tags, setTags] = useState<StorageTagOptionResponse[]>([]);
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
-  const [areaId, setAreaId] = useState('');
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -67,20 +59,15 @@ export function StorageForm({
       storageId
         ? getStorageUnit(storageId, controller.signal)
         : Promise.resolve(null),
-      storageId
-        ? Promise.resolve([])
-        : getStorageAreaOptions(controller.signal),
-      storageId ? Promise.resolve([]) : getStorageTags(controller.signal),
+      getStorageTags(controller.signal),
     ]).then(
-      ([record, areaOptions, tagOptions]) => {
+      ([record, tagOptions]) => {
         if (controller.signal.aborted) return;
         setSource(record);
-        setAreas(areaOptions);
         setTags(tagOptions);
         setCode(record?.code ?? '');
         setName(record?.name ?? '');
-        setAreaId(record?.storage_area_id ?? initialAreaId ?? '');
-        setSelectedTags([]);
+        setSelectedTags(record?.tag_id ? [record.tag_id] : []);
         setLoaded(true);
         setLoading(false);
       },
@@ -92,12 +79,12 @@ export function StorageForm({
       },
     );
     return () => controller.abort();
-  }, [storageId, initialAreaId, attempt]);
+  }, [storageId, attempt]);
   useEffect(() => () => pending.current?.abort(), []);
   const available = tags.filter(
-    (tag) => tag.status === 'ACTIVE' && !tag.assigned,
+    (tag) =>
+      tag.status === 'ACTIVE' && (!tag.assigned || tag.id === source?.tag_id),
   );
-  const area = areas.find((item) => item.id === areaId);
   const codeError =
     failure?.fieldErrors?.code ||
     (submitted && !code.trim()
@@ -106,38 +93,26 @@ export function StorageForm({
   const nameError =
     failure?.fieldErrors?.name ||
     (submitted && !name.trim() ? t('storages.errors.nameRequired') : undefined);
-  const areaError =
-    failure?.fieldErrors?.storageAreaId ||
-    failure?.fieldErrors?.stationId ||
-    (submitted && !storageId && !area
-      ? t('storages.errors.areaRequired')
-      : undefined);
   function edited() {
     setFailure(null);
   }
   async function save() {
     if (pending.current || !loaded) return;
     setSubmitted(true);
-    if (!code.trim() || !name.trim() || (!storageId && !area)) return;
+    if (!code.trim() || !name.trim() || selectedTags.length !== 1) return;
     const controller = new AbortController();
     pending.current = controller;
     setSaving(true);
     setFailure(null);
     try {
-      const body = { code: code.trim(), name: name.trim() };
+      const body = {
+        code: code.trim(),
+        name: name.trim(),
+        tagId: selectedTags[0],
+      };
       if (storageId)
         await updateStorageUnit(storageId, body, controller.signal);
-      else
-        await createStorageUnit(
-          areaId,
-          {
-            ...body,
-            nfcUids: selectedTags.map(
-              (id) => available.find((tag) => tag.id === id)!.uid,
-            ),
-          },
-          controller.signal,
-        );
+      else await createStorageUnit(body, controller.signal);
       if (!controller.signal.aborted) onSaved();
     } catch (error: unknown) {
       if (!controller.signal.aborted) setFailure(storageFailure(error));
@@ -218,11 +193,6 @@ export function StorageForm({
           )}
           {loaded && (
             <>
-              {!storageId && !areas.length && (
-                <Alert severity="info" sx={{ mb: 2 }}>
-                  {t('storages.noAreas')}
-                </Alert>
-              )}
               <Box
                 sx={{
                   display: 'grid',
@@ -258,107 +228,48 @@ export function StorageForm({
                     edited();
                   }}
                 />
-                {storageId ? (
-                  <TextField
-                    label={t('storages.area')}
-                    value={source?.storage_area_code ?? ''}
-                    slotProps={{ input: { readOnly: true } }}
-                  />
-                ) : (
-                  <TextField
-                    select
-                    required
-                    label={t('storages.area')}
-                    value={areaId}
-                    disabled={saving || !areas.length}
-                    error={!!areaError}
-                    helperText={areaError}
-                    slotProps={{
-                      inputLabel: { shrink: true },
-                      select: { displayEmpty: true },
-                    }}
-                    onChange={(event) => {
-                      setAreaId(event.target.value);
-                      edited();
-                    }}
-                  >
-                    <MenuItem value="">{t('storages.selectArea')}</MenuItem>
-                    {areas.map((item) => (
-                      <MenuItem key={item.id} value={item.id}>
-                        {item.name}
-                      </MenuItem>
-                    ))}
-                  </TextField>
-                )}
                 <TextField
-                  label={t('storages.station')}
-                  value={source?.station_code ?? area?.station_code ?? ''}
-                  helperText={t('storages.stationDerived')}
-                  slotProps={{ input: { readOnly: true } }}
-                />
-                {!storageId && (
-                  <TextField
-                    select
-                    fullWidth
-                    label={t('storages.tag')}
-                    value={selectedTags}
-                    disabled={saving || !available.length}
-                    error={!!failure?.fieldErrors?.nfcUids}
-                    helperText={
-                      failure?.fieldErrors?.nfcUids ||
-                      (!available.length
-                        ? t('storages.noTags')
-                        : t('storages.tagsOptional'))
-                    }
-                    sx={{ gridColumn: '1 / -1', width: '100%', maxWidth: 420 }}
-                    slotProps={{
-                      inputLabel: { shrink: true },
-                      select: {
-                        multiple: true,
-                        displayEmpty: true,
-                        renderValue: () =>
-                          selectedTags.length ? (
-                            <Box
-                              sx={{
-                                display: 'flex',
-                                flexWrap: 'wrap',
-                                gap: 0.5,
-                              }}
-                            >
-                              {selectedTags.map((id) => (
-                                <Chip
-                                  key={id}
-                                  size="small"
-                                  label={
-                                    available.find((tag) => tag.id === id)?.name
-                                  }
-                                />
-                              ))}
-                            </Box>
-                          ) : (
-                            t('storages.selectTag')
-                          ),
-                      },
-                    }}
-                    onChange={(event) => {
-                      setSelectedTags(
-                        typeof event.target.value === 'string'
-                          ? event.target.value.split(',')
-                          : (event.target.value as string[]),
-                      );
-                      edited();
-                    }}
-                  >
-                    {available.map((tag) => (
-                      <MenuItem key={tag.id} value={tag.id}>
-                        <Checkbox
-                          size="small"
-                          checked={selectedTags.includes(tag.id)}
-                        />
-                        {tag.name}
-                      </MenuItem>
-                    ))}
-                  </TextField>
+                  select
+                  required
+                  fullWidth
+                  label={t('storages.tag')}
+                  value={selectedTags[0] ?? ''}
+                  disabled={saving || !!source?.occupied || !available.length}
+                  error={
+                    !!failure?.fieldErrors?.tagId ||
+                    (submitted && selectedTags.length !== 1)
+                  }
+                  helperText={
+                    failure?.fieldErrors?.tagId ||
+                    failure?.fieldErrors?.nfcUid ||
+                    (submitted && selectedTags.length !== 1
+                      ? t('storages.errors.tagRequired')
+                      : t(
+                          source?.occupied
+                            ? 'storages.occupiedTagLocked'
+                            : 'storages.tagRequired',
+                        ))
+                  }
+                  slotProps={{
+                    inputLabel: { shrink: true },
+                    select: { displayEmpty: true },
+                  }}
+                  onChange={(event) => {
+                    setSelectedTags(
+                      event.target.value ? [event.target.value] : [],
+                    );
+                    edited();
+                  }}
+                >
+                  <MenuItem value="">{t('storages.selectTag')}</MenuItem>
+                  {available.map((tag) => (
+                    <MenuItem key={tag.id} value={tag.id}>
+                      {tag.name}
+                    </MenuItem>
+                  ))}
+                </TextField>
+                {!available.length && (
+                  <Alert severity="info">{t('storages.noTags')}</Alert>
                 )}
               </Box>
             </>
@@ -385,7 +296,7 @@ export function StorageForm({
               loading ||
               !loaded ||
               saving ||
-              (!storageId && !areas.length) ||
+              !available.length ||
               failure?.action === 'signIn' ||
               failure?.action === 'reload' ||
               failure?.kind === 'access'

@@ -2,215 +2,65 @@ import { apiPage } from '../../test/apiPage';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { CanceledError } from 'axios';
 import { apiClient } from '../../api/client';
-import {
-  storageAreaResponse as area,
-  storageUnitResponse as unit,
-  storageTags,
-} from '../../test/storages';
+import { storageUnitResponse as unit, storageTags } from '../../test/storages';
 import {
   createStorageUnit,
-  createStorageArea,
-  getStorageAreas,
-  getStorageStations,
   updateStorageUnit,
   getStorageUnit,
   getStorageUnits,
   getStorageTags,
-  getStorageAreaOptions,
   parseStorageFailure,
   setStorageUnitStatus,
 } from './storagesApi';
 const query = { page: 0, size: 10, search: 'holding' };
-const record = {
-  id: unit.id,
-  station_id: unit.station_id,
-  storage_area_id: unit.storage_area_id,
-  code: unit.code,
-  name: unit.name,
-  active: unit.active,
-  version: unit.version,
-};
 beforeEach(() => vi.restoreAllMocks());
-it('fetches all station pages and offers only active stations', async () => {
-  const stations = Array.from({ length: 12 }, (_, index) => ({
-    id: `station-${index}`,
-    code: String(index),
-    name: `Station ${index}`,
-    active: index !== 11,
-  }));
+it('lists standalone units without requiring Station or Area fields', async () => {
   const get = vi
     .spyOn(apiClient, 'get')
-    .mockImplementation(async (_url, config) => ({
-      status: 200,
-      data: apiPage(stations, config?.params, 10),
-    }));
-  expect(await getStorageStations()).toEqual(stations.slice(0, 11));
-  expect(get).toHaveBeenCalledTimes(2);
-  expect(get).toHaveBeenLastCalledWith(
-    'stations',
-    expect.objectContaining({ params: { page: 1, size: 10, search: '' } }),
-  );
-  get.mockResolvedValue({
-    status: 200,
-    data: apiPage([{ ...stations[0], active: 'true' }], undefined, 10),
-  });
-  await expect(getStorageStations()).rejects.toMatchObject({
-    failure: { kind: 'invalidResponse' },
-  });
-});
-it('loads paginated areas and validates area creation responses', async () => {
-  vi.spyOn(apiClient, 'get').mockResolvedValue({
-    status: 200,
-    data: apiPage([area], query),
-  });
-  expect((await getStorageAreas(query)).items).toEqual([area]);
-  const body = {
-    stationId: 'station-1',
-    storageNumber: 'AREA-001',
-    tagId: 'free-tag',
-  };
-  const post = vi.spyOn(apiClient, 'post').mockResolvedValue({
-    status: 200,
-    data: { ...area, version: 0, description: null, nfc_uid: 'UID' },
-  });
-  expect((await createStorageArea(body)).id).toBe(area.id);
-  expect(post).toHaveBeenCalledWith('storage-areas', body, expect.anything());
-  post.mockResolvedValue({
-    status: 200,
-    data: { ...area, version: 0, description: null, nfc_uid: null },
-  });
-  await expect(createStorageArea(body)).rejects.toMatchObject({
-    failure: { kind: 'invalidResponse' },
-  });
-});
-it('lists units using the storage-locations projection and server paging/search', async () => {
-  const get = vi.spyOn(apiClient, 'get').mockResolvedValue({
-    status: 200,
-    data: { items: [unit], ...query, totalElements: 1 },
-  });
+    .mockResolvedValue({ status: 200, data: apiPage([unit], query) });
   expect((await getStorageUnits(query)).items).toEqual([unit]);
   expect(get).toHaveBeenCalledWith(
-    'storage-locations',
+    'storage-units',
     expect.objectContaining({ params: query }),
   );
-  get.mockResolvedValue({ status: 200, data: apiPage([], query) });
-  expect((await getStorageUnits(query)).totalElements).toBe(0);
 });
 it.each([
-  { ...unit, station_code: undefined },
-  { ...unit, storage_area_id: null },
-  { ...unit, storage_area_code: undefined },
+  { ...unit, occupied: undefined },
   { ...unit, name: '' },
   { ...unit, version: -1 },
-])('rejects incomplete unit projections', async (item) => {
-  vi.spyOn(apiClient, 'get').mockResolvedValue({
-    status: 200,
-    data: { items: [item], ...query, totalElements: 1 },
-  });
-  await expect(getStorageUnits(query)).rejects.toMatchObject({
+])('rejects malformed unit responses', async (value) => {
+  vi.spyOn(apiClient, 'get').mockResolvedValue({ status: 200, data: value });
+  await expect(getStorageUnit(unit.id)).rejects.toMatchObject({
     failure: { kind: 'invalidResponse' },
   });
 });
-it('reads joined unit details with an encoded ID and validates identity', async () => {
-  const get = vi.spyOn(apiClient, 'get').mockResolvedValue({
-    status: 200,
-    data: { ...unit, id: 'unit/with space' },
-  });
-  expect((await getStorageUnit('unit/with space')).name).toBe(unit.name);
-  expect(get).toHaveBeenCalledWith(
-    'storage-locations/unit%2Fwith%20space',
-    expect.anything(),
-  );
-  await expect(getStorageUnit('different')).rejects.toMatchObject({
-    failure: { kind: 'invalidResponse' },
-  });
-});
-it('creates under an existing area using UnitCommand, accepting the unjoined response', async () => {
-  const body = {
-    code: 'ST-001',
-    name: 'Holding Unit',
-    nfcUids: [storageTags[1].uid],
-  };
-  const post = vi.spyOn(apiClient, 'post').mockResolvedValue({
-    status: 200,
-    data: { ...record, storage_area_id: 'area/with space' },
-  });
-  const signal = new AbortController().signal;
-  expect(await createStorageUnit('area/with space', body, signal)).toEqual({
-    ...record,
-    storage_area_id: 'area/with space',
-  });
-  expect(post).toHaveBeenCalledExactlyOnceWith(
-    'storage-areas/area%2Fwith%20space/units',
-    body,
-    expect.objectContaining({ signal }),
-  );
-  post.mockResolvedValue({
-    status: 200,
-    data: { ...record, storage_area_id: 'other' },
-  });
-  await expect(createStorageUnit(area.id, body)).rejects.toMatchObject({
-    failure: { kind: 'invalidResponse' },
-  });
-});
-it('updates only unit code and name through storage-units', async () => {
+it('creates and updates units with one tag and no parent fields', async () => {
+  const body = { code: unit.code, name: unit.name, tagId: 'free-tag' };
+  const post = vi
+    .spyOn(apiClient, 'post')
+    .mockResolvedValue({ status: 200, data: unit });
   const put = vi
     .spyOn(apiClient, 'put')
-    .mockResolvedValue({ status: 200, data: record });
-  expect(
-    await updateStorageUnit(unit.id, { code: unit.code, name: unit.name }),
-  ).toEqual(record);
-  expect(put).toHaveBeenCalledExactlyOnceWith(
+    .mockResolvedValue({ status: 200, data: unit });
+  expect(await createStorageUnit(body)).toEqual(unit);
+  expect(await updateStorageUnit(unit.id, body)).toEqual(unit);
+  expect(post).toHaveBeenCalledWith('storage-units', body, expect.anything());
+  expect(put).toHaveBeenCalledWith(
     'storage-units/unit-1',
-    { code: unit.code, name: unit.name },
+    body,
     expect.anything(),
   );
 });
-it('deactivates and activates using unit status PATCH, validating the returned state', async () => {
+it('validates activation responses', async () => {
   const patch = vi
     .spyOn(apiClient, 'patch')
     .mockResolvedValue({ status: 200, data: { ...unit, active: false } });
-  expect((await setStorageUnitStatus(unit.id, { active: false })).active).toBe(
-    false,
-  );
-  expect(patch).toHaveBeenCalledWith(
-    'storage-locations/unit-1/status',
-    { active: false },
-    expect.anything(),
-  );
   await expect(
     setStorageUnitStatus(unit.id, { active: true }),
   ).rejects.toMatchObject({ failure: { kind: 'invalidResponse' } });
   patch.mockResolvedValue({ status: 200, data: unit });
   expect((await setStorageUnitStatus(unit.id, { active: true })).active).toBe(
     true,
-  );
-});
-it('collects area pages and excludes inactive parents', async () => {
-  const areas = Array.from({ length: 101 }, (_, index) => ({
-    ...area,
-    id: `area-${index}`,
-    active: index < 100,
-  }));
-  const get = vi
-    .spyOn(apiClient, 'get')
-    .mockResolvedValueOnce({
-      status: 200,
-      data: {
-        items: areas.slice(0, 100),
-        page: 0,
-        size: 100,
-        totalElements: 101,
-      },
-    })
-    .mockResolvedValueOnce({
-      status: 200,
-      data: { items: areas.slice(100), page: 1, size: 100, totalElements: 101 },
-    });
-  expect(await getStorageAreaOptions()).toEqual(areas.slice(0, 100));
-  expect(get).toHaveBeenLastCalledWith(
-    'storage-areas',
-    expect.objectContaining({ params: { page: 1, size: 100, search: '' } }),
   );
 });
 it('collects registered tags through lookups without requiring tag-management access', async () => {

@@ -56,14 +56,7 @@ export function TagDetailsDialog({
 
   const tag = state.status === 'ready' ? state.tag : null;
   const assetType = (
-    [
-      'PROCESS',
-      'MACHINE',
-      'STATION',
-      'TROLLEY',
-      'STORAGE_AREA',
-      'STORAGE_UNIT',
-    ] as const
+    ['PROCESS', 'MACHINE', 'STATION', 'TROLLEY', 'STORAGE_UNIT'] as const
   ).find((type) => type === tag?.asset_type);
   const fields: [string, string | number][] = tag
     ? [

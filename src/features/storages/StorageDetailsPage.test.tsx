@@ -22,20 +22,19 @@ function setup() {
   );
   return userEvent.setup();
 }
-it('shows unit details and parent/station codes without inventing area-only fields', async () => {
+it('shows standalone unit details, tag and availability', async () => {
   setup();
   expect(await screen.findByRole('heading', { name: unit.code })).toBeVisible();
   expect(screen.getByText(unit.name)).toBeVisible();
-  expect(screen.getByText(unit.station_code)).toBeVisible();
-  expect(screen.getByText(unit.storage_area_code)).toBeVisible();
+  expect(screen.getByText(unit.tag_name!)).toBeVisible();
+  expect(screen.getByText('Empty')).toBeVisible();
   expect(screen.queryByText(unit.id)).not.toBeInTheDocument();
-  expect(screen.queryByText(unit.storage_area_id)).not.toBeInTheDocument();
   expect(screen.queryByText('No tag assigned')).not.toBeInTheDocument();
   expect(
     screen.getByRole('link', { name: 'Back to Storage Units' }),
   ).toHaveAttribute('href', '/configurations/storages');
   expect(apiClient.get).toHaveBeenCalledExactlyOnceWith(
-    'storage-locations/unit-1',
+    'storage-units/unit-1',
     expect.anything(),
   );
 });

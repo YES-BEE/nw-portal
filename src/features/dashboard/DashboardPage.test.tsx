@@ -434,3 +434,30 @@ it('aborts summary and lot requests on unmount', () => {
   expect(signals).toHaveLength(2);
   expect(signals.every((signal) => signal?.aborted)).toBe(true);
 });
+
+it('shows the physical Storage Unit instead of the production Station for a stored lot', async () => {
+  const original = request.getMockImplementation()!;
+  request.mockImplementation(async (url, config) => {
+    const response = await original(url, config);
+    if (url !== 'dashboard/lots') return response;
+    return {
+      status: 200,
+      data: {
+        items: [
+          {
+            ...dashboardLot,
+            status: 'IN_STORAGE',
+            current_location_type: 'STORAGE',
+            current_location_id: 'unit-1',
+            location_label: 'Storage Unit SU-001',
+          },
+        ],
+        page: config?.params.page ?? 0,
+        size: config?.params.size ?? 10,
+        totalElements: 1,
+      },
+    };
+  });
+  setup();
+  expect(await screen.findByText('Storage Unit SU-001')).toBeVisible();
+});

@@ -10,6 +10,7 @@ export interface LotResponse {
   current_route_sequence: number | null;
   current_location_type: string | null;
   current_location_id: string | null;
+  storage_unit_code?: string | null;
   created_at: string;
   completed_at: string | null;
   version: number;

@@ -200,7 +200,7 @@ export function DashboardLotsTable({
                 ),
               )}
               <TableCell>{t('lots.progress')}</TableCell>
-              <TableCell>{t('dashboard.station')}</TableCell>
+              <TableCell>{t('lots.location')}</TableCell>
               <TableCell>{t('dashboard.process')}</TableCell>
               <TableCell>{t('lots.routeSequence')}</TableCell>
               <TableCell>{t('lots.created')}</TableCell>
@@ -294,12 +294,18 @@ export function DashboardLotsTable({
                   />
                 </TableCell>
                 <TableCell>
-                  {stations.find(
-                    (station) => station.id === lot.current_station_id,
-                  )?.name || t('common.notProvided')}
+                  {lot.current_location_type === 'STORAGE'
+                    ? lot.location_label || t('lots.locationValues.STORAGE')
+                    : stations.find(
+                        (station) => station.id === lot.current_station_id,
+                      )?.name ||
+                      lot.location_label ||
+                      t('common.notProvided')}
                 </TableCell>
                 <TableCell>
-                  {lot.current_process || t('common.notProvided')}
+                  {lot.current_location_type === 'STORAGE'
+                    ? t('common.notProvided')
+                    : lot.current_process || t('common.notProvided')}
                 </TableCell>
                 <TableCell>{lot.current_route_sequence ?? '—'}</TableCell>
                 <TableCell>{formatDateTime(lot.created_at)}</TableCell>

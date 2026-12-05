@@ -489,3 +489,22 @@ it('does not offer trolley mapping for processing or terminal lots', async () =>
     screen.queryByRole('button', { name: 'Unassign trolley LOT-001' }),
   ).not.toBeInTheDocument();
 });
+
+it('shows the Storage Unit as the stored lot current physical location', async () => {
+  const stored = {
+    ...lotResponse,
+    status: 'IN_STORAGE',
+    current_location_type: 'STORAGE',
+    current_location_id: 'unit-1',
+    storage_unit_code: 'SU-001',
+  };
+  vi.mocked(apiClient.get).mockImplementation(async (url) => ({
+    status: 200,
+    data:
+      url === 'ui/lookups'
+        ? { styles: apiPage([lotStyleOption], undefined, 20) }
+        : apiPage([stored], undefined, 10),
+  }));
+  renderList();
+  expect(await screen.findByText('Storage Unit SU-001')).toBeVisible();
+});

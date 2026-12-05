@@ -117,7 +117,10 @@ function LotDetails({ lotId }: { lotId?: string }) {
               },
               {
                 label: t('lots.location'),
-                value: labels.locationLabel(lot.current_location_type),
+                value: labels.locationLabel(
+                  lot.current_location_type,
+                  lot.storage_unit_code,
+                ),
               },
               {
                 label: t('lots.routeSequence'),

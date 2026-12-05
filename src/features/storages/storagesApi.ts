@@ -13,12 +13,8 @@ import type {
   StorageUnitRequest,
   UpdateStorageUnitRequest,
   StorageUnitStatusRequest,
-  StorageAreaOptionResponse,
   StorageTagOptionResponse,
   StorageFailure,
-  StorageAreaRequest,
-  StorageAreaResponse,
-  StorageStationOption,
 } from './types';
 
 export class StorageError extends Error {
@@ -47,11 +43,6 @@ export function parseStorageFailure(
       'code',
       'name',
       'nfcUids',
-      'storageAreaId',
-      'stationId',
-      'stationNumber',
-      'storageNumber',
-      'description',
       'tagId',
       'nfcUid',
     ] as const) {
@@ -67,8 +58,7 @@ export function parseStorageFailure(
   }
   if (message && ['NFC_ALREADY_ASSIGNED', 'NFC_DISABLED'].includes(code ?? ''))
     fieldErrors.nfcUids = message;
-  if (message && code === 'STORAGE_NUMBER_EXISTS')
-    fieldErrors.storageNumber = message;
+  if (message && code === 'STORAGE_NUMBER_EXISTS') fieldErrors.code = message;
   const kind: StorageFailure['kind'] =
     status === 401
       ? 'authentication'
@@ -128,9 +118,7 @@ function isUnitRecord(value: unknown): value is StorageUnitRecord {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const row = value as Record<string, unknown>;
   return (
-    ['id', 'station_id', 'storage_area_id', 'code', 'name'].every((key) =>
-      text(row[key]),
-    ) &&
+    ['id', 'code', 'name'].every((key) => text(row[key])) &&
     typeof row.active === 'boolean' &&
     typeof row.version === 'number' &&
     Number.isSafeInteger(row.version) &&
@@ -138,12 +126,13 @@ function isUnitRecord(value: unknown): value is StorageUnitRecord {
   );
 }
 export function isStorageUnit(value: unknown): value is StorageUnitResponse {
+  if (!isUnitRecord(value)) return false;
+  const row = value as unknown as Record<string, unknown>;
   return (
-    isUnitRecord(value) &&
-    'station_code' in value &&
-    text(value.station_code) &&
-    'storage_area_code' in value &&
-    text(value.storage_area_code)
+    typeof row.occupied === 'boolean' &&
+    ['tag_id', 'nfc_uid', 'tag_name'].every(
+      (key) => row[key] === null || text(row[key]),
+    )
   );
 }
 function invalid(): never {
@@ -170,7 +159,7 @@ export async function getStorageUnits(
 ): Promise<ApiPage<StorageUnitResponse>> {
   return readApiPage(
     await request(() =>
-      apiClient.get<unknown>('storage-locations', {
+      apiClient.get<unknown>('storage-units', {
         ...options(signal),
         params: query,
       }),
@@ -188,7 +177,7 @@ export async function getStorageUnit(
   return single(
     await request(() =>
       apiClient.get<unknown>(
-        `storage-locations/${encodeURIComponent(id)}`,
+        `storage-units/${encodeURIComponent(id)}`,
         options(signal),
       ),
     ),
@@ -196,22 +185,14 @@ export async function getStorageUnit(
   );
 }
 export async function createStorageUnit(
-  areaId: string,
   body: StorageUnitRequest,
   signal?: AbortSignal,
-): Promise<StorageUnitRecord> {
-  const value = unitRecord(
-    await request(() =>
-      apiClient.post<unknown>(
-        `storage-areas/${encodeURIComponent(areaId)}/units`,
-        body,
-        options(signal),
-      ),
-    ),
+): Promise<StorageUnitResponse> {
+  const data = await request(() =>
+    apiClient.post<unknown>('storage-units', body, options(signal)),
   );
-  if (value.storage_area_id.toLowerCase() !== areaId.toLowerCase())
-    return invalid();
-  return value;
+  if (!isStorageUnit(data)) return invalid();
+  return data;
 }
 export async function updateStorageUnit(
   id: string,
@@ -237,7 +218,7 @@ export async function setStorageUnitStatus(
   const value = single(
     await request(() =>
       apiClient.patch<unknown>(
-        `storage-locations/${encodeURIComponent(id)}/status`,
+        `storage-units/${encodeURIComponent(id)}/status`,
         body,
         options(signal),
       ),
@@ -246,80 +227,6 @@ export async function setStorageUnitStatus(
   );
   if (value.active !== body.active) return invalid();
   return value;
-}
-export async function getStorageAreaOptions(
-  signal?: AbortSignal,
-): Promise<StorageAreaOptionResponse[]> {
-  const areas = await collectApiItems(
-    (page) =>
-      request(() =>
-        apiClient.get<unknown>('storage-areas', {
-          ...options(signal),
-          params: {
-            page: page?.page ?? 0,
-            size: page?.size ?? 100,
-            search: '',
-          },
-        }),
-      ),
-    (value): value is StorageAreaOptionResponse => {
-      if (!value || typeof value !== 'object' || Array.isArray(value))
-        return false;
-      const row = value as Record<string, unknown>;
-      return (
-        ['id', 'station_id', 'station_code', 'code', 'name'].every((key) =>
-          text(row[key]),
-        ) && typeof row.active === 'boolean'
-      );
-    },
-    (row) => row.id,
-    invalid,
-  );
-  return areas.filter((area) => area.active);
-}
-function isStorageArea(value: unknown): value is StorageAreaOptionResponse {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
-  const row = value as Record<string, unknown>;
-  return (
-    ['id', 'station_id', 'station_code', 'code', 'name'].every((key) =>
-      text(row[key]),
-    ) && typeof row.active === 'boolean'
-  );
-}
-export async function getStorageAreas(
-  query: ListQuery,
-  signal?: AbortSignal,
-): Promise<ApiPage<StorageAreaOptionResponse>> {
-  return readApiPage(
-    await request(() =>
-      apiClient.get<unknown>('storage-areas', {
-        ...options(signal),
-        params: query,
-      }),
-    ),
-    query,
-    isStorageArea,
-    (row) => row.id,
-    invalid,
-  );
-}
-export async function createStorageArea(
-  body: StorageAreaRequest,
-  signal?: AbortSignal,
-): Promise<StorageAreaResponse> {
-  const data = await request(() =>
-    apiClient.post<unknown>('storage-areas', body, options(signal)),
-  );
-  if (!isStorageArea(data)) return invalid();
-  const row = data as StorageAreaResponse;
-  if (
-    !Number.isSafeInteger(row.version) ||
-    row.version < 0 ||
-    (row.description !== null && typeof row.description !== 'string') ||
-    !text(row.nfc_uid)
-  )
-    return invalid();
-  return row;
 }
 export async function getStorageTags(
   signal?: AbortSignal,
@@ -351,29 +258,4 @@ export async function getStorageTags(
     (tag) => tag.id,
     invalid,
   );
-}
-export async function getStorageStations(
-  signal?: AbortSignal,
-): Promise<StorageStationOption[]> {
-  const stations = await collectApiItems(
-    (page) =>
-      request(() =>
-        apiClient.get<unknown>('stations', {
-          ...options(signal),
-          params: { page: page?.page ?? 0, size: page?.size ?? 10, search: '' },
-        }),
-      ),
-    (value): value is StorageStationOption => {
-      if (!value || typeof value !== 'object' || Array.isArray(value))
-        return false;
-      const row = value as Record<string, unknown>;
-      return (
-        ['id', 'code', 'name'].every((key) => text(row[key])) &&
-        typeof row.active === 'boolean'
-      );
-    },
-    (row) => row.id,
-    invalid,
-  );
-  return stations.filter((station) => station.active);
 }
