@@ -418,10 +418,19 @@ it('preserves full identifiers and values for long lot-card labels', async () =>
     await screen.findByRole('article', { name: lot.lot_number }),
   );
   expect(card.getByTitle(lot.lot_number)).toHaveTextContent(lot.lot_number);
+  expect(card.getByTitle(lot.lot_number)).toHaveClass('station-card-line');
   expect(card.queryByText(lot.style_number)).not.toBeInTheDocument();
   expect(card.getByTitle(lot.location_label)).toHaveTextContent(
     lot.location_label,
   );
+  expect(card.getByTitle(lot.location_label)).toHaveClass('station-card-line');
+  expect(
+    card
+      .getByText(
+        `Route · ${lot.completed_processes}/${lot.total_processes} steps`,
+      )
+      .closest('.tv-route-caption'),
+  ).not.toBeNull();
   expect(card.queryByText(lot.current_process)).not.toBeInTheDocument();
   const statusRow = card.getByText('in process').closest('.tv-lot-bottom');
   expect(statusRow).not.toBeNull();

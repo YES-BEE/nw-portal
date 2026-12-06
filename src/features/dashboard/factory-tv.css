@@ -355,7 +355,7 @@
 .station-card-line.is-overflowing .MuiTypography-root > span {
   animation: station-card-scroll 12s linear infinite;
 }
-.station-tv .tv-lot-location > .station-card-line {
+.tv-lot-location > .station-card-line {
   flex: 1;
 }
 .station-details-ticker {
@@ -511,15 +511,16 @@
 .tv-lot-progress > div {
   display: contents;
 }
-.tv-lot-progress > div > p {
-  color: #46566d;
-  font-size: calc(20 * var(--tv-unit));
-  font-weight: 600;
+.tv-lot-progress .tv-route-caption {
   grid-column: 1;
   grid-row: 1;
   min-width: 0;
-  white-space: normal;
-  overflow-wrap: anywhere;
+}
+.tv-lot-progress .tv-route-caption p {
+  color: #46566d;
+  font-size: calc(20 * var(--tv-unit));
+  font-weight: 600;
+  white-space: nowrap;
 }
 .tv-lot-progress .MuiLinearProgress-root {
   grid-column: 1 / -1;

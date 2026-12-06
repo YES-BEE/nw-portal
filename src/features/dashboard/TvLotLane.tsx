@@ -17,6 +17,7 @@ import TaskAltOutlinedIcon from '@mui/icons-material/TaskAltOutlined';
 import { usePagedList } from '../../api/usePagedList';
 import type { ApiPage, ListQuery } from '../../api/collections';
 import { dashboardFailure, getDisplayLots } from './dashboardApi';
+import { TvCardLine } from './TvCardLine';
 import { DashboardFailureAlert } from './DashboardFailureAlert';
 import type { DashboardLot, StatusCount } from './types';
 import type { DisplayLotStatus } from './displayContract';
@@ -322,19 +323,19 @@ function TvLotCard({ lot }: { lot: DashboardLot }) {
           <ShoppingCartOutlinedIcon />
         </Box>
         <Box className="tv-lot-identity">
-          <Typography component="h3" title={lot.lot_number}>
-            {lot.lot_number}
-          </Typography>
+          <TvCardLine component="h3" text={lot.lot_number} />
         </Box>
       </Box>
       <Box className="tv-lot-location">
         <LocationIcon fontSize="small" />
-        <Typography title={lot.location_label || lot.current_station || ''}>
-          {lot.location_label ||
+        <TvCardLine
+          text={
+            lot.location_label ||
             (lot.current_station
               ? `Station ${lot.current_station}`
-              : 'Location unavailable')}
-        </Typography>
+              : 'Location unavailable')
+          }
+        />
       </Box>
       <Box className="tv-lot-bottom">
         <Chip
@@ -356,9 +357,10 @@ function TvLotCard({ lot }: { lot: DashboardLot }) {
         />
         <Box className="tv-lot-progress" data-progress-band={progressBand}>
           <Box>
-            <Typography>
-              Route · {lot.completed_processes}/{lot.total_processes} steps
-            </Typography>
+            <TvCardLine
+              className="tv-route-caption"
+              text={`Route · ${lot.completed_processes}/${lot.total_processes} steps`}
+            />
             <LinearProgress
               variant="determinate"
               value={lot.progress_percent}
