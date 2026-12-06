@@ -402,6 +402,7 @@ describe('application routing', () => {
 
   it.each([
     '/dashboard',
+    '/dashboard/station-tv/00000000-0000-4000-8000-000000000003',
     '/lots',
     '/lots/lot-id',
     '/LOTS/lot-id',
@@ -429,6 +430,7 @@ describe('application routing', () => {
   });
   it.each([
     '/dashboard',
+    '/dashboard/station-tv/00000000-0000-4000-8000-000000000003',
     '/reports',
     '/users',
     '/users/user-id',
@@ -617,6 +619,7 @@ describe('application routing', () => {
 
   it.each([
     '/dashboard',
+    '/dashboard/station-tv/00000000-0000-4000-8000-000000000003',
     '/reports',
     '/users',
     '/roles',

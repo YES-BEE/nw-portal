@@ -81,7 +81,7 @@ export function parseDashboardFailure(
           : 'retry',
   };
 }
-async function request(
+export async function dashboardRequest(
   send: () => Promise<AxiosResponse<unknown>>,
 ): Promise<unknown> {
   let response;
@@ -222,7 +222,7 @@ async function summaryPage(
   signal?: AbortSignal,
   path = 'dashboard',
 ): Promise<DashboardResponse> {
-  const data = await request(() =>
+  const data = await dashboardRequest(() =>
     apiClient.get<unknown>(path, { ...options(signal), params: query }),
   );
   if (!data || typeof data !== 'object' || Array.isArray(data))
@@ -369,7 +369,7 @@ export async function getDisplayLots(
   )
     throw new DashboardError({ kind: 'invalidRequest', action: 'none' });
   const page = readApiPage(
-    await request(() =>
+    await dashboardRequest(() =>
       apiClient.get<unknown>('displays/lots', {
         ...options(signal),
         params: query,
@@ -409,7 +409,7 @@ export async function getDashboardLots(
   signal?: AbortSignal,
 ): Promise<ApiPage<DashboardLot>> {
   const page = readApiPage(
-    await request(() =>
+    await dashboardRequest(() =>
       apiClient.post<unknown>('dashboard/lots', query, options(signal)),
     ),
     query,
@@ -429,7 +429,7 @@ export async function getDashboardFilterOptions<K extends FilterOptionType>(
 ): Promise<ApiPage<FilterOptionMap[K]>> {
   return readFilterOptions(
     kind,
-    await request(() =>
+    await dashboardRequest(() =>
       apiClient.post<unknown>(
         `dashboard/filter-options/${kind}`,
         query,

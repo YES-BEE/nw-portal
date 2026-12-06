@@ -52,6 +52,14 @@ it('switches the dashboard to display APIs and exits back to the dashboard', asy
   const user = userEvent.setup();
   renderWithProviders(<DashboardPage />);
   await user.click(screen.getByRole('button', { name: 'TV view' }));
+  const launcher = within(screen.getByRole('dialog', { name: 'TV view' }));
+  expect(
+    launcher.getByRole('combobox', { name: 'View type' }),
+  ).toHaveTextContent('Factory overview');
+  expect(
+    launcher.queryByRole('combobox', { name: /Station/ }),
+  ).not.toBeInTheDocument();
+  await user.click(launcher.getByRole('button', { name: 'Launch' }));
   await screen.findByRole('heading', { name: 'Factory production' });
   expect(screen.getByRole('img', { name: 'NoWash' })).toBeVisible();
   expect(

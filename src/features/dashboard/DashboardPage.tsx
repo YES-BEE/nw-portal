@@ -10,6 +10,7 @@ import {
 } from '@mui/material';
 import TvOutlinedIcon from '@mui/icons-material/TvOutlined';
 import { FactoryTvView } from './FactoryTvView';
+import { TvLaunchDialog } from './TvLaunchDialog';
 import { usePageMetadata } from '../../app/usePageMetadata';
 import { formatDateTime } from '../../utils/formatDateTime';
 import { dashboardFailure, getDashboard } from './dashboardApi';
@@ -44,6 +45,7 @@ export function DashboardPage() {
   );
 }
 function DashboardContent({ onTv }: { onTv: () => void }) {
+  const [tvLauncher, setTvLauncher] = useState(false);
   const { t } = useTranslation('translation');
   const [state, setState] = useState<State>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
@@ -134,7 +136,7 @@ function DashboardContent({ onTv }: { onTv: () => void }) {
           <Button
             variant="outlined"
             startIcon={<TvOutlinedIcon />}
-            onClick={onTv}
+            onClick={() => setTvLauncher(true)}
           >
             TV view
           </Button>
@@ -170,6 +172,13 @@ function DashboardContent({ onTv }: { onTv: () => void }) {
           )}
         </Stack>
       </Stack>
+      {tvLauncher && (
+        <TvLaunchDialog
+          stations={data?.stations ?? []}
+          onClose={() => setTvLauncher(false)}
+          onLaunchFactory={onTv}
+        />
+      )}
       {state.status === 'loading' && (
         <Box sx={{ py: 4, textAlign: 'center' }}>
           <CircularProgress size={28} aria-label={t('dashboard.loading')} />

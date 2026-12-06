@@ -92,6 +92,15 @@ export const router = createBrowserRouter([
             },
           },
           {
+            path: '/dashboard/station-tv/:stationId',
+            handle: { requiredModule: 'dashboard' },
+            lazy: async () => {
+              const { StationTvRoute } =
+                await import('../features/dashboard/StationTvRoute');
+              return { Component: StationTvRoute };
+            },
+          },
+          {
             path: '/reports',
             handle: { requiredModule: 'reports' },
             lazy: async () => {
