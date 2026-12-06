@@ -177,7 +177,6 @@ The station workload section is omitted. Badges show the backend lot `status`, n
 
 Display requests use their own GET query contract: singular `lotId` and `styleId`, optional `stationId`, `processId`, `status` and `routeScope`, plus zero-based `page`, `size` (1-100) and `search` (up to 200 trimmed characters). Dashboard/Reports plural filters remain separate. Unsupported display parameters and malformed UUIDs are rejected before sending. Display responses validate UUIDs and backend lot/style/process/location enums in addition to existing pagination, numeric, nullable-field and date validation. Invalid responses enter the existing error/stale-data flow.
 
-
 ## Station TV display
 
 The single **TV view** button on Dashboard opens a compact chooser with a View type dropdown offering **Factory overview** (default) and **Station view**. Factory overview launches immediately from the chooser; Station view requires an account-visible station and optionally one style. Station and style fields appear only for Station view, and switching modes clears those selections; styles use Dashboard filter options with `stationId` and `routeScope: ANY`, environment-sized pages and explicit Load more. Station changes clear the selected style. No master-data permissions are needed for these choices.
