@@ -39,7 +39,10 @@ const normal = async (config: InternalAxiosRequestConfig) =>
   response(
     config,
     config.url === 'auth/change-password'
-      ? { changed: true }
+      ? {
+          changed: true,
+          authentication: { ...loginResponse, accessToken: 'changed-access' },
+        }
       : config.url === 'auth/refresh-tokens'
         ? newRefresh
         : config.url === 'auth/refresh'
@@ -112,8 +115,14 @@ describe('password change and session completion', () => {
     expect(getLandingPath(readSession()!)).toBe('/change-password');
     await changeSessionPassword(body);
     expect(readSession()?.passwordChangePending).toBe(true);
+    expect(readSession()?.authentication?.accessToken).toBe('changed-access');
     expect(readSession()?.refreshToken).toBeUndefined();
     await completePasswordChange();
+    for (const [request] of adapter.mock.calls.slice(1)) {
+      expect(request.headers.get('Authorization')).toBe(
+        'Bearer changed-access',
+      );
+    }
     expect(adapter.mock.calls.map(([config]) => config.url)).toEqual([
       'auth/change-password',
       'auth/refresh-tokens',
@@ -170,7 +179,10 @@ describe('password change and session completion', () => {
 
   it('still renews an expired bearer token once when the 401 is not a credential failure', async () => {
     adapter.mockImplementationOnce(async (config) => response(config, '', 401));
-    await expect(postChangePassword(body)).resolves.toEqual({ changed: true });
+    await expect(postChangePassword(body)).resolves.toEqual({
+      changed: true,
+      authentication: { ...loginResponse, accessToken: 'changed-access' },
+    });
     expect(adapter.mock.calls.map(([config]) => config.url)).toEqual([
       'auth/change-password',
       'auth/refresh',
@@ -179,16 +191,19 @@ describe('password change and session completion', () => {
     expect(JSON.parse(adapter.mock.calls[2][0].data)).toEqual(body);
   });
 
-  it.each([{ changed: false }, { changed: 'true' }, {}, true])(
-    'does not advance an unconfirmed password change: %j',
-    async (data) => {
-      adapter.mockImplementation(async (config) => response(config, data));
-      await expect(changeSessionPassword(body)).rejects.toBeInstanceOf(Error);
-      expect(adapter).toHaveBeenCalledTimes(1);
-      expect(readSession()?.profile?.must_change_password).toBe(true);
-      expect(readSession()?.passwordChangePending).toBeUndefined();
-    },
-  );
+  it.each([
+    { changed: false },
+    { changed: true },
+    { changed: 'true' },
+    {},
+    true,
+  ])('does not advance an unconfirmed password change: %j', async (data) => {
+    adapter.mockImplementation(async (config) => response(config, data));
+    await expect(changeSessionPassword(body)).rejects.toBeInstanceOf(Error);
+    expect(adapter).toHaveBeenCalledTimes(1);
+    expect(readSession()?.profile?.must_change_password).toBe(true);
+    expect(readSession()?.passwordChangePending).toBeUndefined();
+  });
 
   it('extracts safe backend validation messages for both password fields', async () => {
     adapter.mockImplementation(async (config) =>
@@ -311,7 +326,12 @@ describe('password change and session completion', () => {
     const assertion = expect(changing).rejects.toBeInstanceOf(CanceledError);
     await vi.waitFor(() => expect(adapter).toHaveBeenCalledTimes(1));
     signOut();
-    resolve(response(adapter.mock.calls[0][0], { changed: true }));
+    resolve(
+      response(adapter.mock.calls[0][0], {
+        changed: true,
+        authentication: { ...loginResponse, accessToken: 'changed-access' },
+      }),
+    );
     await assertion;
     expect(readSession()).toBeNull();
   });

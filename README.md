@@ -1,3 +1,5 @@
+PIN changes require the V21 API response: {changed:true,authentication}. The portal saves the replacement access token and its expiry, clears the revoked refresh token, then finishes session setup with the replacement token. Initial/reset PINs have no expiry. See the API PIN authentication guide for deployment coordination.
+
 # NW Track Portal
 
 React and TypeScript application built with Vite, Material UI, and React Router. The responsive login page follows the supplied `NW_Track_Login.html` reference and uses the supplied NoWash logo.
@@ -66,7 +68,7 @@ Process details show the saved tracking settings and a device table for device-l
 
 ## Login behavior
 
-The page includes required username/password fields and recovery feedback. The login PIN stays masked and has no visibility toggle. Login, user creation (initial password), and password change (current and new passwords) use a shared standard masked password textbox limited to four digits, with appropriate placeholders. The portal requires exactly four ASCII digits, preserves leading zeros, masks the value by default, and supports reveal, paste, and native keyboard editing. API password fields remain strings. Existing non-PIN credentials must be reset before using this PIN-only portal; the backend currently accepts passwords without enforcing the four-digit format. Only English is supported. All application UI text is stored in `src/i18n/locales/en.json` and accessed through `react-i18next`, with typed translation keys, English fallback, and copyright year interpolation. The document language, title, and description are set from the same resources. The MUI language selector offers English only. It shares a grid column with the sign-in card so their right edges align across screen sizes.
+The page includes required username/password fields and recovery feedback. The login PIN stays masked and has no visibility toggle. Login, user creation (initial password), and password change (current and new passwords) use a shared standard masked password textbox limited to four digits, with appropriate placeholders. The portal requires exactly four ASCII digits, preserves leading zeros, masks the value by default, and supports reveal, paste, and native keyboard editing. API password fields remain strings. The V21 backend enforces four-digit PIN strings for every role. Initial and reset PINs require a change before application access and have no expiry. Only English is supported. All application UI text is stored in `src/i18n/locales/en.json` and accessed through `react-i18next`, with typed translation keys, English fallback, and copyright year interpolation. The document language, title, and description are set from the same resources. The MUI language selector offers English only. It shares a grid column with the sign-in card so their right edges align across screen sizes.
 
 The login form sends `POST {VITE_API_BASE_URL}/api/{VITE_API_VERSION}/auth/login` with a JSON `LoginRequest` containing `username`, `password`, and `clientType`. Configure the backend in `.env` (see `.env.example`):
 
@@ -176,7 +178,6 @@ The dashboard TV view uses a consistent navy production board, larger viewport-s
 The station workload section is omitted. Badges show the backend lot `status`, not `current_process_status`; process execution states such as PAUSED or BLOCKED do not replace lot status. All ten backend lot statuses are covered, including DRAFT in Incoming lots. Every card uses the portal trolley icon, with the current location at the upper right and equally sized status/progress columns below. Location labels wrap; status badges and lot numbers stay on one line. Style names, quantity and current process text are omitted. Route progress uses red below 25%, amber from 25% to below 50%, blue from 50% to below 75%, and green at 75% and above; it represents completed route steps, not elapsed time. Summary metrics are factory-wide counts.
 
 Display requests use their own GET query contract: singular `lotId` and `styleId`, optional `stationId`, `processId`, `status` and `routeScope`, plus zero-based `page`, `size` (1-100) and `search` (up to 200 trimmed characters). Dashboard/Reports plural filters remain separate. Unsupported display parameters and malformed UUIDs are rejected before sending. Display responses validate UUIDs and backend lot/style/process/location enums in addition to existing pagination, numeric, nullable-field and date validation. Invalid responses enter the existing error/stale-data flow.
-
 
 ## Station TV display
 

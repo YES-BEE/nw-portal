@@ -37,7 +37,10 @@ beforeEach(() => {
     status: 200,
     data:
       url === 'auth/change-password'
-        ? { changed: true }
+        ? {
+            changed: true,
+            authentication: { ...loginResponse, accessToken: 'changed-access' },
+          }
         : {
             ...refreshTokenResponse,
             refreshToken: 'replacement-refresh-token',
@@ -255,7 +258,13 @@ describe('secured password change page', () => {
         status: 200,
         data:
           url === 'auth/change-password'
-            ? { changed: true }
+            ? {
+                changed: true,
+                authentication: {
+                  ...loginResponse,
+                  accessToken: 'changed-access',
+                },
+              }
             : refreshTokenResponse,
       };
     });
