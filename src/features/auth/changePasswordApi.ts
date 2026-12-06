@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { apiClient } from '../../api/client';
 import { readProblemDetails, safeApiText } from '../../api/problemDetails';
+import { isLoginResponse } from './loginApi';
 import type {
   ChangePasswordRequest,
   ChangePasswordResponse,
@@ -87,5 +88,7 @@ export async function postChangePassword(
       kind: 'unchanged',
       message: readProblemDetails(data).message,
     });
-  return { changed: data.changed };
+  if (!('authentication' in data) || !isLoginResponse(data.authentication))
+    throw new PasswordChangeError({ kind: 'invalidResponse' });
+  return { changed: data.changed, authentication: data.authentication };
 }

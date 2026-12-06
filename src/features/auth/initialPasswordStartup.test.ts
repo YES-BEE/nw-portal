@@ -52,7 +52,10 @@ const adapter = vi.fn(async (config: InternalAxiosRequestConfig) => {
       : response(config, refreshTokenResponse);
   if (config.url === 'auth/change-password') {
     initialPassword = false;
-    return response(config, { changed: true });
+    return response(config, {
+      changed: true,
+      authentication: { ...loginResponse, accessToken: 'changed-access' },
+    });
   }
   throw new Error(`Unexpected request: ${config.url}`);
 });

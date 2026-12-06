@@ -431,12 +431,20 @@ export async function changeSessionPassword(
   if (!currentSession?.authentication || signal?.aborted)
     throw new CanceledError();
   if (currentSession.passwordChangePending) throw new CanceledError();
-  await postChangePassword(body, signal);
+  const changed = await postChangePassword(body, signal);
   if (signal?.aborted || version !== authSessionVersion || !currentSession)
     throw new CanceledError();
+  if (
+    changed.authentication.username !== currentSession.authentication?.username
+  ) {
+    clearSession();
+    throw new PasswordChangeError({ kind: 'invalidResponse' });
+  }
   applySession(
     {
       ...currentSession,
+      authentication: changed.authentication,
+      expiresAt: Date.now() + changed.authentication.expiresIn * 1000,
       refreshToken: undefined,
       refreshTokenExpiresAt: undefined,
       passwordChangePending: true,
