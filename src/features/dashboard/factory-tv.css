@@ -308,10 +308,11 @@
   grid-area: details;
   min-width: 0;
 }
-.station-card-actions.has-waiting {
-  grid-template-columns: max-content minmax(0, 1fr) max-content;
+.station-card-actions {
+  display: flex;
+  justify-content: space-between;
 }
-.station-card-actions > .station-waiting-time {
+.station-waiting-time {
   grid-column: 3;
   justify-self: end;
 }
@@ -356,21 +357,6 @@
 }
 .station-tv .tv-lot-location > .station-card-line {
   flex: 1;
-}
-.station-tv .tv-lot-progress {
-  grid-template-columns: minmax(0, 1fr) max-content;
-  grid-template-rows: auto;
-}
-.station-tv .tv-lot-progress > div > p {
-  font-size: calc(18 * var(--tv-unit));
-  white-space: nowrap;
-}
-.station-tv .tv-lot-progress .MuiLinearProgress-root {
-  grid-column: 1;
-  grid-row: 1;
-}
-.station-tv .tv-lot-percent.MuiTypography-root {
-  grid-column: 2;
 }
 .station-details-ticker {
   overflow: hidden;

@@ -6,7 +6,6 @@ import {
   Chip,
   CircularProgress,
   Dialog,
-  LinearProgress,
   Typography,
 } from '@mui/material';
 import FullscreenOutlinedIcon from '@mui/icons-material/FullscreenOutlined';
@@ -357,13 +356,6 @@ function StationLotLane({
 }
 function StationLotCard({ lot }: { lot: StationDisplayLot }) {
   const { timing } = lot;
-  const percent = timing.elapsedPlannedPercent;
-  const color =
-    (timing.delaySeconds ?? 0) > 0
-      ? '#b32644'
-      : percent !== null && percent >= 90
-        ? '#946000'
-        : '#087a60';
   const LocationIcon =
     lot.location.type === 'STORAGE'
       ? WarehouseOutlinedIcon
@@ -433,33 +425,13 @@ function StationLotCard({ lot }: { lot: StationDisplayLot }) {
           }
         />
       </Box>
-      <Box
-        className={`tv-lot-bottom station-card-actions${timing.waitingSeconds !== null ? ' has-waiting' : ''}`}
-      >
+      <Box className="tv-lot-bottom station-card-actions">
         <Chip
           className="tv-lot-status"
           size="medium"
           label={lot.workStatus.toLowerCase().replaceAll('_', ' ')}
           sx={{ color: '#fff', bgcolor: workColors[lot.workStatus] }}
         />
-        {percent !== null ? (
-          <Box className="tv-lot-progress">
-            <Box>
-              <LinearProgress
-                variant="determinate"
-                value={Math.min(100, percent)}
-                aria-label={`Elapsed time versus plan for ${lot.lotNumber}`}
-                sx={{
-                  bgcolor: '#dfe9f2',
-                  '& .MuiLinearProgress-bar': { bgcolor: color },
-                }}
-              />
-            </Box>
-            <Typography className="tv-lot-percent" sx={{ color }}>
-              {percent.toLocaleString()}%
-            </Typography>
-          </Box>
-        ) : null}
         {timing.waitingSeconds !== null && (
           <Box
             className="station-waiting-time"

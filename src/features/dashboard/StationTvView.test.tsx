@@ -96,8 +96,8 @@ it('shows backend station quantities, distinct work queues and accurate timing i
   expect(current.getAllByRole('article')).toHaveLength(2);
   expect(current.queryByRole('button')).not.toBeInTheDocument();
   const card = within(current.getByRole('article', { name: 'CURRENT-LOT-0' }));
-  expect(card.getByText('125%')).toBeVisible();
-  expect(card.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '100');
+  expect(card.queryByText('125%')).not.toBeInTheDocument();
+  expect(card.queryByRole('progressbar')).not.toBeInTheDocument();
   const details = within(card.getByRole('group', { name: 'Lot details' }));
   for (const [label, value] of [
     ['Process', 'Washing'],
