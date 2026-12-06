@@ -9,6 +9,7 @@ export function usePagedList<T>(
   pollIntervalMs = 0,
   retainDataOnError = false,
   initialQuery: ListQuery = { page: 0, size: 10, search: '' },
+  clampPage = true,
 ) {
   const [query, setQuery] = useState<ListQuery>(initialQuery);
   const [input, setInput] = useState(initialQuery.search);
@@ -40,7 +41,7 @@ export function usePagedList<T>(
               0,
               Math.ceil(data.totalElements / query.size) - 1,
             );
-            if (query.page > lastPage) {
+            if (clampPage && query.page > lastPage) {
               setQuery((current) => ({ ...current, page: lastPage }));
               return;
             }
@@ -69,7 +70,7 @@ export function usePagedList<T>(
     return () => {
       controller.abort();
     };
-  }, [query, attempt, load, retainDataOnError]);
+  }, [query, attempt, load, retainDataOnError, clampPage]);
   useEffect(() => {
     if (pollIntervalMs <= 0) return;
     const timer = setInterval(() => refreshRef.current(), pollIntervalMs);

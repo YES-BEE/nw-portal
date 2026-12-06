@@ -13,6 +13,15 @@ import {
   type PageQuery,
 } from '../../api/collections';
 import { readProblemDetails, safeApiText } from '../../api/problemDetails';
+import {
+  displayLotStatuses,
+  displayStyleStatuses,
+  displayProcessStatuses,
+  displayLocationTypes,
+  isUuid,
+  isContractValue,
+  type DisplayLotsQuery,
+} from './displayContract';
 import type {
   DashboardFailure,
   DashboardLot,
@@ -219,6 +228,7 @@ async function summaryPage(
   if (!data || typeof data !== 'object' || Array.isArray(data))
     return invalid();
   const row = data as Record<string, unknown>;
+  const display = path === 'displays/factory-summary';
   if (
     !isCounts(row.styles) ||
     !date(row.snapshotAt) ||
@@ -232,10 +242,22 @@ async function summaryPage(
     !isProductionTrend(row.productionTrend, row.snapshotAt)
   )
     return invalid();
+  if (
+    display &&
+    (!row.styles.every((item) =>
+      isContractValue(displayStyleStatuses, item.status),
+    ) ||
+      !row.lots.every((item) =>
+        isContractValue(displayLotStatuses, item.status),
+      ) ||
+      (row.metrics.highestStationWorkload !== null &&
+        !isUuid(row.metrics.highestStationWorkload.id)))
+  )
+    return invalid();
   const stations = readApiPage(
     row.stations,
     { ...query, search: '' },
-    isStation,
+    display ? isDisplayStation : isStation,
     (station) => station.id,
     invalid,
   );
@@ -306,17 +328,47 @@ export async function getFactoryDisplay(
         ? (await summaryPage(query, signal, 'displays/factory-summary'))
             .stations
         : first.stations,
-    isStation,
+    isDisplayStation,
     (station) => station.id,
     invalid,
   );
   return { ...first, stations };
 }
 export async function getDisplayLots(
-  query: ProductionLotsQuery,
+  query: DisplayLotsQuery,
   signal?: AbortSignal,
 ): Promise<ApiPage<DashboardLot>> {
-  return readApiPage(
+  const allowed = [
+    'page',
+    'size',
+    'search',
+    'status',
+    'routeScope',
+    'lotId',
+    'styleId',
+    'stationId',
+    'processId',
+  ];
+  if (
+    Object.keys(query).some((key) => !allowed.includes(key)) ||
+    !Number.isInteger(query.page) ||
+    query.page < 0 ||
+    query.page > 2147483647 ||
+    !Number.isInteger(query.size) ||
+    query.size < 1 ||
+    query.size > 100 ||
+    typeof query.search !== 'string' ||
+    query.search.trim().length > 200 ||
+    (query.status !== undefined &&
+      !isContractValue(displayLotStatuses, query.status)) ||
+    (query.routeScope !== undefined &&
+      !['CURRENT', 'ANY'].includes(query.routeScope)) ||
+    [query.lotId, query.styleId, query.stationId, query.processId].some(
+      (id) => id !== undefined && !isUuid(id),
+    )
+  )
+    throw new DashboardError({ kind: 'invalidRequest', action: 'none' });
+  const page = readApiPage(
     await request(() =>
       apiClient.get<unknown>('displays/lots', {
         ...options(signal),
@@ -324,9 +376,32 @@ export async function getDisplayLots(
       }),
     ),
     query,
-    isDashboardLot,
+    isDisplayLot,
     (lot) => lot.id,
     invalid,
+  );
+  if (query.status && page.items.some((row) => row.status !== query.status))
+    return invalid();
+  return page;
+}
+function isDisplayStation(value: unknown): value is StationWip {
+  return isStation(value) && isUuid(value.id);
+}
+function isDisplayLot(value: unknown): value is DashboardLot {
+  return (
+    isDashboardLot(value) &&
+    isUuid(value.id) &&
+    isUuid(value.style_id) &&
+    [
+      value.current_location_id,
+      value.current_station_id,
+      value.current_process_id,
+    ].every((id) => id === null || isUuid(id)) &&
+    isContractValue(displayLotStatuses, value.status) &&
+    (value.current_process_status === null ||
+      isContractValue(displayProcessStatuses, value.current_process_status)) &&
+    (value.current_location_type === null ||
+      isContractValue(displayLocationTypes, value.current_location_type))
   );
 }
 export async function getDashboardLots(
