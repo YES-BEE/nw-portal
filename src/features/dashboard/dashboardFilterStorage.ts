@@ -5,7 +5,7 @@ import {
   type ProductionFilterSelection,
 } from '../lots/productionFilterSelection';
 
-export interface SavedDashboardFilters {
+interface SavedDashboardFilters {
   selection: ProductionFilterSelection;
   query: ListQuery;
 }

@@ -4,7 +4,6 @@ import userEvent from '@testing-library/user-event';
 import { expect, it } from 'vitest';
 import { renderWithProviders } from '../test/render';
 import { PasswordField } from './PasswordField';
-import { isValidPin } from './pinValidation';
 
 function Example() {
   const [value, setValue] = useState('');
@@ -39,13 +38,4 @@ it('supports numeric paste, leading zeros, masking, reveal, and keyboard editing
   expect(input).toHaveValue('12');
   fireEvent.change(input, { target: { value: '12345' } });
   expect(input).toHaveValue('12');
-});
-it.each(['', '1', '123', '12345', '1e03', '12 3', '１２３４'])(
-  'rejects an invalid PIN %j',
-  (value) => {
-    expect(isValidPin(value)).toBe(false);
-  },
-);
-it('accepts exactly four digits including leading zeros', () => {
-  expect(isValidPin('0042')).toBe(true);
 });

@@ -1,4 +1,4 @@
-﻿{
+{
   "common": {
     "loading": "Loading...",
     "pagination": {
@@ -849,7 +849,6 @@
     "username": "Username",
     "password": "Password",
     "usernamePlaceholder": "Enter your username",
-    "passwordPlaceholder": "Enter your 4-digit PIN",
     "showPassword": "Show password",
     "hidePassword": "Hide password"
   },
@@ -1117,5 +1116,14 @@
     "invalid": "Enter a 4-digit number.",
     "show": "Show PIN",
     "hide": "Hide PIN"
+  },
+  "credentialPolicy": {
+    "loading": "Loading sign-in requirements...",
+    "failed": "Unable to load sign-in requirements. Retry before continuing.",
+    "retry": "Retry",
+    "invalid": "Enter between {{min}} and {{max}} characters. Spaces count toward the length; the value cannot be blank.",
+    "existingPinPlaceholder": "Enter your PIN",
+    "existingPasswordPlaceholder": "Enter your password",
+    "uncertain": "The change could not be confirmed. Sign in with the new credential before trying again."
   }
 }

@@ -43,8 +43,6 @@ export interface StyleRouteEntry {
   processes: StyleRouteProcess[];
 }
 export type StyleRouteResponse = StyleRouteEntry[];
-// ProductionController accepts an ordered JSON array of process UUIDs.
-export type UpdateStyleProcessesRequest = string[];
 export interface StyleRevisionHistoryItem {
   id: string;
   revision_no: number;

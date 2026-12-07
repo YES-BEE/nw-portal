@@ -1,4 +1,4 @@
-export type StartupStatus = 'ready' | 'loading' | 'error';
+type StartupStatus = 'ready' | 'loading' | 'error';
 
 let status: StartupStatus = 'ready';
 const listeners = new Set<() => void>();

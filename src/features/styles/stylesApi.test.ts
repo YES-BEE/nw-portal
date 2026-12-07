@@ -10,7 +10,6 @@ import {
   releaseStyle,
   reviseStyle,
   parseStylesFailure,
-  updateStyleProcesses,
   getStyleRevisions,
 } from './stylesApi';
 import {
@@ -44,41 +43,6 @@ it('rejects style responses missing the required lot planning fields', async () 
   });
   await expect(getStyle(style.id)).rejects.toMatchObject({
     failure: { kind: 'invalidResponse' },
-  });
-});
-it('updates draft processes as an ordered JSON array and validates the returned route', async () => {
-  const put = vi
-    .spyOn(apiClient, 'put')
-    .mockResolvedValue({ status: 200, data: route });
-  const controller = new AbortController();
-  expect(
-    await updateStyleProcesses(
-      'id/with space',
-      [styleProcessOptions[0].id],
-      controller.signal,
-    ),
-  ).toEqual(route);
-  expect(put).toHaveBeenCalledWith(
-    'styles/id%2Fwith%20space/processes',
-    [styleProcessOptions[0].id],
-    expect.objectContaining({ signal: controller.signal }),
-  );
-  put.mockResolvedValue({ status: 200, data: { processes: route } });
-  await expect(updateStyleProcesses(style.id, ['p'])).rejects.toMatchObject({
-    failure: { kind: 'invalidResponse' },
-  });
-  put.mockResolvedValue({
-    status: 409,
-    data: {
-      code: 'STYLE_IMMUTABLE',
-      detail: 'Processes cannot change after Style release',
-    },
-  });
-  await expect(updateStyleProcesses(style.id, ['p'])).rejects.toMatchObject({
-    failure: {
-      kind: 'conflict',
-      message: 'Processes cannot change after Style release',
-    },
   });
 });
 it('loads typed revision pages using backend paging/search and accepts empty pages', async () => {

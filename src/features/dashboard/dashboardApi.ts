@@ -286,7 +286,7 @@ export async function getDashboard(
   );
   return { ...first, stations };
 }
-export function isDashboardLot(value: unknown): value is DashboardLot {
+function isDashboardLot(value: unknown): value is DashboardLot {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const row = value as Record<string, unknown>;
   return (

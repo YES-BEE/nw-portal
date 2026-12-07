@@ -13,7 +13,7 @@ const base: ReportFilter[] = [
   'processId',
   'status',
 ];
-export const reportFilterContract: Record<ReportKey, ReportFilter[]> = {
+const reportFilterContract: Record<ReportKey, ReportFilter[]> = {
   'style-lot-production': base,
   'station-processing-time': [...base, 'operatorId'],
   'delay-bottleneck': [...base, 'operatorId'],

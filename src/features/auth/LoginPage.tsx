@@ -22,11 +22,15 @@ import { ProductionChart } from './ProductionChart';
 import { getLandingPath, signIn } from './session';
 import type { SignInError } from './session';
 import { useSession } from './useSession';
-import { isValidPin } from '../../components/pinValidation';
+import { isValidCredential } from '../auth/credentialPolicy';
+import { useCredentialPolicy } from '../auth/useCredentialPolicy';
+import { CredentialPolicyNotice } from '../auth/CredentialPolicyNotice';
 import { PasswordField } from '../../components/PasswordField';
 import './login.css';
 
 export function LoginPage() {
+  const credential = useCredentialPolicy();
+  const { policy } = credential;
   const { t, i18n } = useTranslation('translation');
   const session = useSession();
   const [signInError, setSignInError] = useState<SignInError | null>(null);
@@ -43,7 +47,9 @@ export function LoginPage() {
   const usernameRequired = submitted && !credentials.username.trim();
   const usernameError = usernameRequired;
   const passwordRequired = submitted && !credentials.password.trim();
-  const passwordError = submitted && !isValidPin(credentials.password);
+  const passwordError =
+    submitted &&
+    !isValidCredential(credentials.password, policy?.existingCredential);
   const formError = signInError
     ? typeof signInError === 'string'
       ? t(`auth.errors.${signInError}`)
@@ -69,7 +75,7 @@ export function LoginPage() {
     setCredentials({ username, password });
     setSubmitted(true);
     setSignInError(null);
-    if (!username || !isValidPin(password)) {
+    if (!username || !isValidCredential(password, policy?.existingCredential)) {
       event.currentTarget
         .querySelector<HTMLInputElement>(!username ? '#username' : '#password')
         ?.focus();
@@ -168,6 +174,12 @@ export function LoginPage() {
           <Typography component="h2" id="sign-in-heading">
             {t('login.signIn')}
           </Typography>
+          {!policy && (
+            <CredentialPolicyNotice
+              failed={credential.failed}
+              retry={credential.retry}
+            />
+          )}
           {formError && (
             <Alert severity="error" sx={{ mb: 2 }}>
               {formError}
@@ -238,10 +250,10 @@ export function LoginPage() {
               {t('login.password')}
             </FormLabel>
             <PasswordField
+              rules={policy?.existingCredential}
               id="password"
               name="password"
-              placeholder={t('login.passwordPlaceholder')}
-              showVisibilityToggle={false}
+              placeholder={credential.existingPlaceholder}
               value={credentials.password}
               onChange={(password) => {
                 setCredentials((current) => ({ ...current, password }));
@@ -254,7 +266,7 @@ export function LoginPage() {
                 passwordRequired
                   ? t('login.errors.passwordRequired')
                   : passwordError
-                    ? t('pin.invalid')
+                    ? credential.invalid
                     : undefined
               }
             />
@@ -263,7 +275,7 @@ export function LoginPage() {
             type="submit"
             variant="contained"
             fullWidth
-            disabled={signingIn}
+            disabled={signingIn || !policy}
           >
             {t('login.signIn')}
           </Button>

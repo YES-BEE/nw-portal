@@ -10,6 +10,8 @@ import {
 } from '../../test/auth';
 import { renderWithProviders } from '../../test/render';
 import { ChangePasswordPage } from './ChangePasswordPage';
+import { getCredentialPolicy } from './credentialPolicy';
+import { passwordPolicy } from '../../test/credentialPolicy';
 import { ProtectedRoute } from './ProtectedRoute';
 import {
   readSession,
@@ -37,7 +39,7 @@ beforeEach(() => {
     status: 200,
     data:
       url === 'auth/change-password'
-        ? { changed: true }
+        ? { changed: true, authentication: loginResponse }
         : {
             ...refreshTokenResponse,
             refreshToken: 'replacement-refresh-token',
@@ -88,7 +90,58 @@ function page(path = '/reports', landingLoader?: () => Promise<null>) {
 }
 
 describe('secured password change page', () => {
-  it('requires complete PINs for both current and new passwords', async () => {
+  it('preserves current and new Unicode passwords under the same configured bounds', async () => {
+    vi.mocked(getCredentialPolicy).mockResolvedValue({
+      ...passwordPolicy,
+      minLength: 3,
+      maxLength: 3,
+      existingCredential: { minLength: 3, maxLength: 3, digitsOnly: false },
+    });
+    const user = userEvent.setup();
+    const view = page('/change-password');
+    try {
+      await user.type(await screen.findByLabelText(/Current password/), 'old');
+      const next = screen.getByLabelText(/New password/);
+      expect(next).not.toHaveAttribute('maxlength');
+      fireEvent.change(next, { target: { value: ' 😀 ' } });
+      await user.click(screen.getByRole('button', { name: 'Change password' }));
+      expect(
+        await screen.findByRole('heading', { name: 'Reports' }),
+      ).toBeVisible();
+      expect(apiClient.post).toHaveBeenCalledWith(
+        'auth/change-password',
+        { currentPassword: 'old', newPassword: ' 😀 ' },
+        expect.anything(),
+      );
+    } finally {
+      view.dispose();
+    }
+  });
+  it('requires sign-in after a lost mutation response and prevents replay', async () => {
+    vi.mocked(apiClient.post).mockRejectedValue(new Error('Response lost'));
+    const user = userEvent.setup();
+    const view = page('/change-password');
+    try {
+      await user.type(await screen.findByLabelText(/Current password/), '0042');
+      await user.type(screen.getByLabelText(/New password/), '5678');
+      await user.click(screen.getByRole('button', { name: 'Change password' }));
+      expect(
+        await screen.findByText(/The change could not be confirmed/),
+      ).toBeVisible();
+      const submit = screen.getByRole('button', { name: 'Change password' });
+      expect(submit).toBeDisabled();
+      fireEvent.submit(submit.closest('form')!);
+      expect(apiClient.post).toHaveBeenCalledTimes(1);
+      await user.click(screen.getByRole('button', { name: 'Back to sign in' }));
+      expect(
+        await screen.findByRole('heading', { name: 'Sign in' }),
+      ).toBeVisible();
+      expect(readSession()).toBeNull();
+    } finally {
+      view.dispose();
+    }
+  });
+  it('requires four digits for both current and new PINs', async () => {
     const user = userEvent.setup();
     const view = page('/change-password');
     try {
@@ -255,7 +308,7 @@ describe('secured password change page', () => {
         status: 200,
         data:
           url === 'auth/change-password'
-            ? { changed: true }
+            ? { changed: true, authentication: loginResponse }
             : refreshTokenResponse,
       };
     });

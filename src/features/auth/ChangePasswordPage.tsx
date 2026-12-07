@@ -14,7 +14,9 @@ import {
 import LockResetOutlinedIcon from '@mui/icons-material/LockResetOutlined';
 import logo from '../../assets/logo.png';
 import { PasswordField } from '../../components/PasswordField';
-import { isValidPin } from '../../components/pinValidation';
+import { isValidCredential } from '../auth/credentialPolicy';
+import { useCredentialPolicy } from '../auth/useCredentialPolicy';
+import { CredentialPolicyNotice } from '../auth/CredentialPolicyNotice';
 import { useSession } from './useSession';
 import {
   changeSessionPassword,
@@ -22,12 +24,15 @@ import {
   getLandingPath,
   logout,
   readSession,
+  signOut,
 } from './session';
 import { PasswordChangeError } from './changePasswordApi';
 import { LoginError } from './loginApi';
 import type { ChangePasswordRequest, PasswordChangeFailure } from './types';
 
 export function ChangePasswordPage() {
+  const credential = useCredentialPolicy();
+  const { policy } = credential;
   const { t } = useTranslation('translation');
   const session = useSession();
   const navigate = useNavigate();
@@ -37,6 +42,7 @@ export function ChangePasswordPage() {
   });
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [uncertain, setUncertain] = useState(false);
   const [phase, setPhase] = useState<'password' | 'finishing' | 'redirecting'>(
     session?.passwordChangePending ? 'finishing' : 'password',
   );
@@ -56,10 +62,14 @@ export function ChangePasswordPage() {
     (field === 'currentPassword' && failure?.kind === 'credentials'
       ? failure.message
       : undefined) ||
-    (submitted && !isValidPin(values[field])
+    (submitted &&
+    !isValidCredential(
+      values[field],
+      field === 'currentPassword' ? policy?.existingCredential : policy,
+    )
       ? !values[field]
         ? t(`passwordChange.required.${field}`)
-        : t('pin.invalid')
+        : credential.invalid
       : undefined);
   return (
     <Box
@@ -85,12 +95,15 @@ export function ChangePasswordPage() {
         }}
         onSubmit={async (event) => {
           event.preventDefault();
-          if (pending.current || phase === 'redirecting') return;
+          if (pending.current || phase === 'redirecting' || uncertain) return;
           setSubmitted(true);
           if (
             !finishing &&
-            (!isValidPin(values.currentPassword) ||
-              !isValidPin(values.newPassword))
+            (!isValidCredential(
+              values.currentPassword,
+              policy?.existingCredential,
+            ) ||
+              !isValidCredential(values.newPassword, policy))
           )
             return;
           const controller = new AbortController();
@@ -113,6 +126,15 @@ export function ChangePasswordPage() {
               });
             }
           } catch (error: unknown) {
+            if (
+              !finishing &&
+              !readSession()?.passwordChangePending &&
+              (!(error instanceof PasswordChangeError) ||
+                ['network', 'invalidResponse'].includes(error.failure.kind))
+            ) {
+              setUncertain(true);
+              setValues({ currentPassword: '', newPassword: '' });
+            }
             if (readSession()?.passwordChangePending) {
               setPhase('finishing');
               setSubmitted(false);
@@ -173,12 +195,27 @@ export function ChangePasswordPage() {
               )}
             </Typography>
           </Box>
+          {!policy && !finishing && (
+            <CredentialPolicyNotice
+              failed={credential.failed}
+              retry={credential.retry}
+            />
+          )}
           {!finishing &&
             (['currentPassword', 'newPassword'] as const).map((field) => (
               <PasswordField
                 key={field}
-                placeholder={t(`passwordChange.placeholders.${field}`)}
-                disabled={saving}
+                rules={
+                  field === 'currentPassword'
+                    ? policy?.existingCredential
+                    : (policy ?? undefined)
+                }
+                placeholder={
+                  field === 'currentPassword'
+                    ? credential.existingPlaceholder
+                    : credential.text(`passwordChange.placeholders.${field}`)
+                }
+                disabled={saving || uncertain}
                 showLabel={t(`passwordChange.show.${field}`)}
                 hideLabel={t(`passwordChange.hide.${field}`)}
                 autoFocus={field === 'currentPassword'}
@@ -233,10 +270,13 @@ export function ChangePasswordPage() {
               )}
             </Alert>
           )}
+          {uncertain && (
+            <Alert severity="warning">{t('credentialPolicy.uncertain')}</Alert>
+          )}
           <Button
             variant="contained"
             type="submit"
-            disabled={busy}
+            disabled={busy || uncertain || (!finishing && !policy)}
             startIcon={
               busy ? <CircularProgress size={18} color="inherit" /> : undefined
             }
@@ -252,6 +292,11 @@ export function ChangePasswordPage() {
           <Button
             disabled={busy}
             onClick={() => {
+              if (uncertain) {
+                signOut();
+                navigate('/login', { replace: true });
+                return;
+              }
               void logout()
                 .catch(() => undefined)
                 .finally(() => navigate('/login', { replace: true }));

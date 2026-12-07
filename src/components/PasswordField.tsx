@@ -4,6 +4,7 @@ import type { SxProps, Theme } from '@mui/material';
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined';
 import { useTranslation } from 'react-i18next';
+import type { CredentialRules } from '../features/auth/credentialPolicy';
 
 export function PasswordField({
   id,
@@ -21,6 +22,7 @@ export function PasswordField({
   hideLabel,
   showVisibilityToggle = true,
   sx,
+  rules = { minLength: 4, maxLength: 4, digitsOnly: true },
 }: {
   id?: string;
   name?: string;
@@ -37,6 +39,7 @@ export function PasswordField({
   hideLabel?: string;
   showVisibilityToggle?: boolean;
   sx?: SxProps<Theme>;
+  rules?: CredentialRules;
 }) {
   const [visible, setVisible] = useState(false);
   const { t } = useTranslation('translation');
@@ -58,14 +61,20 @@ export function PasswordField({
       sx={sx}
       onChange={(event) => {
         const next = event.target.value;
-        if (/^[0-9]{0,4}$/.test(next)) onChange(next);
+        // Text credentials are preserved exactly; validate code points on submit.
+        if (
+          !rules.digitsOnly ||
+          (/^[0-9]*$/.test(next) && next.length <= rules.maxLength)
+        )
+          onChange(next);
       }}
       slotProps={{
         htmlInput: {
-          inputMode: 'numeric',
-          pattern: '[0-9]{4}',
-          minLength: 4,
-          maxLength: 4,
+          inputMode: rules.digitsOnly ? 'numeric' : 'text',
+          pattern: rules.digitsOnly
+            ? `[0-9]{${rules.minLength},${rules.maxLength}}`
+            : undefined,
+          maxLength: rules.digitsOnly ? rules.maxLength : undefined,
         },
         input: showVisibilityToggle
           ? {
@@ -78,8 +87,18 @@ export function PasswordField({
                     size="small"
                     aria-label={
                       visible
-                        ? (hideLabel ?? t('pin.hide'))
-                        : (showLabel ?? t('pin.show'))
+                        ? (hideLabel ??
+                          t(
+                            rules.digitsOnly
+                              ? 'pin.hide'
+                              : 'login.hidePassword',
+                          ))
+                        : (showLabel ??
+                          t(
+                            rules.digitsOnly
+                              ? 'pin.show'
+                              : 'login.showPassword',
+                          ))
                     }
                     aria-pressed={visible}
                     onMouseDown={(event) => event.preventDefault()}

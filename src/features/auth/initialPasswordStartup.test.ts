@@ -52,7 +52,7 @@ const adapter = vi.fn(async (config: InternalAxiosRequestConfig) => {
       : response(config, refreshTokenResponse);
   if (config.url === 'auth/change-password') {
     initialPassword = false;
-    return response(config, { changed: true });
+    return response(config, { changed: true, authentication: loginResponse });
   }
   throw new Error(`Unexpected request: ${config.url}`);
 });
@@ -112,15 +112,19 @@ describe('initial-password startup', () => {
     expect(getLandingPath(readSession()!)).toBe('/change-password');
     expect(getStartupStatus()).toBe('ready');
   });
-  it('uses the backend initial-password restriction even when the password-change flag is false', async () => {
+  it('does not require a change based on the legacy expiry when the backend flag is false', async () => {
+    initialPassword = false;
     adapter
       .mockImplementationOnce(async (config) => response(config, loginResponse))
       .mockImplementationOnce(async (config) =>
-        response(config, { ...initialProfile, must_change_password: false }),
+        response(config, {
+          ...initialProfile,
+          must_change_password: false,
+        }),
       );
     await expect(signIn('admin', 'initial password')).resolves.toBeNull();
-    expect(adapter).toHaveBeenCalledTimes(2);
-    expect(getLandingPath(readSession()!)).toBe('/change-password');
+    expect(adapter).toHaveBeenCalledTimes(3);
+    expect(getLandingPath(readSession()!)).toBe('/reports');
   });
   it('does not issue refresh tokens before a successful /me response', async () => {
     adapter

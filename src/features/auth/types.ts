@@ -16,6 +16,7 @@ export interface ChangePasswordRequest {
 }
 export interface ChangePasswordResponse {
   changed: boolean;
+  authentication: LoginSuccessResponse;
 }
 export interface PasswordChangeFailure {
   kind:

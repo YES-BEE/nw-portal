@@ -13,6 +13,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../../test/render';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { LoginPage } from './LoginPage';
+import { getCredentialPolicy } from './credentialPolicy';
+import { pinPolicy, passwordPolicy } from '../../test/credentialPolicy';
 
 let postMock: MockInstance<typeof apiClient.post>;
 
@@ -32,14 +34,16 @@ function setup() {
 }
 
 describe('LoginPage', () => {
-  it('blocks a partial PIN before sending login credentials', async () => {
+  it('rejects text and limits PIN input to four digits', async () => {
     const { user, username, password, submit } = setup();
     await user.type(username, 'admin');
+    await user.type(password, 'text12345');
+    expect(password).toHaveValue('1234');
+    await user.clear(password);
     await user.type(password, '123');
     await user.click(submit);
-    expect(postMock).not.toHaveBeenCalled();
     expect(password).toHaveAccessibleDescription('Enter a 4-digit number.');
-    expect(password).toHaveFocus();
+    expect(postMock).not.toHaveBeenCalled();
   });
   let originalTitle: string;
   let originalLanguage: string;
@@ -134,19 +138,25 @@ describe('LoginPage', () => {
     ).toBeVisible();
   });
 
-  it('keeps the PIN masked without a visibility toggle', async () => {
-    const { user, password } = setup();
-    await user.type(password, '0042');
-
-    expect(
-      screen.queryByRole('button', { name: 'Show password' }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: 'Hide password' }),
-    ).not.toBeInTheDocument();
-    expect(password).toHaveAttribute('type', 'password');
-    expect(password).toHaveValue('0042');
-  });
+  it.each([
+    { policy: pinPolicy, value: '0042', label: 'PIN' },
+    { policy: passwordPolicy, value: ' exact password ', label: 'password' },
+  ])(
+    'shows and hides the $label without changing its value or submitting',
+    async ({ policy, value, label }) => {
+      vi.mocked(getCredentialPolicy).mockResolvedValue(policy);
+      const { user, password } = setup();
+      await user.type(password, value);
+      expect(password).toHaveAttribute('type', 'password');
+      await user.click(screen.getByRole('button', { name: `Show ${label}` }));
+      expect(password).toHaveAttribute('type', 'text');
+      expect(password).toHaveValue(value);
+      await user.click(screen.getByRole('button', { name: `Hide ${label}` }));
+      expect(password).toHaveAttribute('type', 'password');
+      expect(password).toHaveValue(value);
+      expect(postMock).not.toHaveBeenCalled();
+    },
+  );
 
   it.each([
     {

@@ -24,7 +24,7 @@ import type {
   UpdateLotRequest,
 } from './types';
 import type { TrolleyResponse } from '../trolleys/types';
-export class LotsError extends Error {
+class LotsError extends Error {
   readonly failure: LotsFailure;
   constructor(failure: LotsFailure) {
     super(failure.message);

@@ -47,7 +47,9 @@ function requestPolicy(config: InternalAxiosRequestConfig) {
   const path = target.pathname.replace(/\/+$/, '');
   const anonymous =
     path === `${api.pathname}auth/login` ||
-    path === `${api.pathname}auth/refresh`;
+    path === `${api.pathname}auth/refresh` ||
+    (config.method?.toLowerCase() === 'get' &&
+      target.pathname === `${api.pathname}auth/credential-policy`);
   const logout = path === `${api.pathname}auth/logout`;
   const passwordChange = path === `${api.pathname}auth/change-password`;
   return { backend, anonymous, logout, passwordChange };

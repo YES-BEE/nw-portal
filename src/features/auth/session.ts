@@ -408,10 +408,7 @@ export function refreshAccessToken(): Promise<string | null> {
 }
 
 function profileRequiresPasswordChange(profile: MeResponse | undefined) {
-  return (
-    profile?.must_change_password === true ||
-    profile?.initial_password_expires_at != null
-  );
+  return profile?.must_change_password === true;
 }
 
 export function requiresPasswordChange(session: AuthSession) {
@@ -431,12 +428,14 @@ export async function changeSessionPassword(
   if (!currentSession?.authentication || signal?.aborted)
     throw new CanceledError();
   if (currentSession.passwordChangePending) throw new CanceledError();
-  await postChangePassword(body, signal);
+  const { authentication } = await postChangePassword(body, signal);
   if (signal?.aborted || version !== authSessionVersion || !currentSession)
     throw new CanceledError();
   applySession(
     {
       ...currentSession,
+      authentication,
+      expiresAt: Date.now() + authentication.expiresIn * 1000,
       refreshToken: undefined,
       refreshTokenExpiresAt: undefined,
       passwordChangePending: true,

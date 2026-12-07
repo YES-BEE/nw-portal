@@ -116,7 +116,7 @@ function lot(value: unknown): value is StationDisplayLot {
     (value.etaAt === null || timestamp(value.etaAt))
   );
 }
-export function readStationQueue(data: unknown, query: StationQueueQuery) {
+function readStationQueue(data: unknown, query: StationQueueQuery) {
   return readApiPage(
     data,
     query,

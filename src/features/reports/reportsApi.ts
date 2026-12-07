@@ -22,7 +22,7 @@ import type {
   ReportExportResponse,
 } from './types';
 
-export class ReportsError extends Error {
+class ReportsError extends Error {
   readonly failure: ReportsFailure;
   constructor(failure: ReportsFailure) {
     super(failure.message);

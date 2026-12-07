@@ -10,8 +10,10 @@ import {
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { PasswordField } from '../../components/PasswordField';
-import { isValidPin } from '../../components/pinValidation';
-import { signOut } from '../auth/session';
+import { isValidCredential } from '../auth/credentialPolicy';
+import { useCredentialPolicy } from '../auth/useCredentialPolicy';
+import { CredentialPolicyNotice } from '../auth/CredentialPolicyNotice';
+import { readSession, signOut } from '../auth/session';
 import { resetUserPassword } from './usersApi';
 import { UsersError } from './usersFailure';
 import type { UsersFailure } from './types';
@@ -27,6 +29,8 @@ export function UserPinReset({
   onBusyChange: (busy: boolean) => void;
   onReload?: () => void;
 }) {
+  const credential = useCredentialPolicy();
+  const { policy } = credential;
   const { t } = useTranslation('translation');
   const inputId = useId();
   const [pin, setPin] = useState('');
@@ -38,7 +42,9 @@ export function UserPinReset({
   useEffect(() => () => pending.current?.abort(), []);
   const error =
     failure?.fieldErrors?.temporaryPassword ||
-    (submitted && !isValidPin(pin) ? t('pin.invalid') : undefined);
+    (submitted && !isValidCredential(pin, policy)
+      ? credential.invalid
+      : undefined);
   const unavailable =
     disabled ||
     saving ||
@@ -46,10 +52,10 @@ export function UserPinReset({
     failure?.action === 'reload' ||
     failure?.kind === 'access';
   async function reset() {
-    if (pending.current || unavailable) return;
+    if (pending.current || unavailable || !policy) return;
     setSubmitted(true);
     setSuccess(false);
-    if (!isValidPin(pin)) return;
+    if (!isValidCredential(pin, policy)) return;
     const controller = new AbortController();
     pending.current = controller;
     setSaving(true);
@@ -62,6 +68,10 @@ export function UserPinReset({
         controller.signal,
       );
       if (!controller.signal.aborted) {
+        if (readSession()?.user.id === userId) {
+          signOut();
+          return;
+        }
         setPin('');
         setSubmitted(false);
         setSuccess(true);
@@ -99,15 +109,21 @@ export function UserPinReset({
         variant="subtitle1"
         sx={{ fontWeight: 600 }}
       >
-        {t('access.users.resetPin.title')}
+        {credential.text('access.users.resetPin.title')}
       </Typography>
       <Typography
         variant="body2"
         color="text.secondary"
         sx={{ mt: 0.5, mb: 2 }}
       >
-        {t('access.users.resetPin.description')}
+        {credential.text('access.users.resetPin.description')}
       </Typography>
+      {!policy && (
+        <CredentialPolicyNotice
+          failed={credential.failed}
+          retry={credential.retry}
+        />
+      )}
       <FormLabel
         htmlFor={inputId}
         required
@@ -115,7 +131,7 @@ export function UserPinReset({
         disabled={unavailable}
         sx={{ display: 'block', mb: 1.25, fontSize: 13, fontWeight: 700 }}
       >
-        {t('access.users.resetPin.label')}
+        {credential.text('access.users.resetPin.label')}
       </FormLabel>
       <Stack
         direction={{ xs: 'column', sm: 'row' }}
@@ -123,8 +139,9 @@ export function UserPinReset({
         sx={{ alignItems: 'flex-start' }}
       >
         <PasswordField
+          rules={policy ?? undefined}
           id={inputId}
-          placeholder={t('access.users.resetPin.placeholder')}
+          placeholder={credential.text('access.users.resetPin.placeholder')}
           autoComplete="new-password"
           value={pin}
           disabled={unavailable}
@@ -155,12 +172,12 @@ export function UserPinReset({
           type="button"
           variant="outlined"
           sx={{ height: 47, minHeight: 47, whiteSpace: 'nowrap' }}
-          disabled={unavailable}
+          disabled={unavailable || !policy}
           onClick={() => {
             void reset();
           }}
         >
-          {t(
+          {credential.text(
             saving
               ? 'access.users.resetPin.saving'
               : 'access.users.resetPin.submit',
@@ -169,7 +186,7 @@ export function UserPinReset({
       </Stack>
       {success && (
         <Alert severity="success" sx={{ mt: 2 }}>
-          {t('access.users.resetPin.success')}
+          {credential.text('access.users.resetPin.success')}
         </Alert>
       )}
       {failure && (
@@ -188,7 +205,9 @@ export function UserPinReset({
             ) : undefined
           }
         >
-          <AlertTitle>{t('access.users.resetPin.failure')}</AlertTitle>
+          <AlertTitle>
+            {credential.text('access.users.resetPin.failure')}
+          </AlertTitle>
           {failure.message ||
             t(`access.users.failures.${failure.kind}.description`)}
         </Alert>

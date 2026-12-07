@@ -21,10 +21,9 @@ import type {
   RevisionScope,
   StylesFailure,
   StyleLookupsResponse,
-  UpdateStyleProcessesRequest,
   StyleRevisionHistoryItem,
 } from './types';
-export class StylesError extends Error {
+class StylesError extends Error {
   readonly failure: StylesFailure;
   constructor(failure: StylesFailure) {
     super(failure.message);
@@ -304,21 +303,6 @@ export async function releaseStyle(
   );
   if (value.status === 'DRAFT') return invalid();
   return value;
-}
-export async function updateStyleProcesses(
-  id: string,
-  body: UpdateStyleProcessesRequest,
-  signal?: AbortSignal,
-): Promise<StyleRouteResponse> {
-  return route(
-    await request(() =>
-      apiClient.put<unknown>(
-        `styles/${encodeURIComponent(id)}/processes`,
-        body,
-        options(signal),
-      ),
-    ),
-  );
 }
 export async function getStyleRevisions(
   id: string,

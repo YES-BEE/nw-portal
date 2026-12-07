@@ -17,7 +17,7 @@ import type {
   StorageFailure,
 } from './types';
 
-export class StorageError extends Error {
+class StorageError extends Error {
   readonly failure: StorageFailure;
   constructor(failure: StorageFailure) {
     super(failure.message);
@@ -125,7 +125,7 @@ function isUnitRecord(value: unknown): value is StorageUnitRecord {
     row.version >= 0
   );
 }
-export function isStorageUnit(value: unknown): value is StorageUnitResponse {
+function isStorageUnit(value: unknown): value is StorageUnitResponse {
   if (!isUnitRecord(value)) return false;
   const row = value as unknown as Record<string, unknown>;
   return (

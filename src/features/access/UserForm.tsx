@@ -21,7 +21,9 @@ import type {
   UserProcessAssignmentRequest,
 } from './types';
 import { PasswordField } from '../../components/PasswordField';
-import { isValidPin } from '../../components/pinValidation';
+import { isValidCredential } from '../auth/credentialPolicy';
+import { useCredentialPolicy } from '../auth/useCredentialPolicy';
+import { CredentialPolicyNotice } from '../auth/CredentialPolicyNotice';
 import { UserProcessSelect } from './UserProcessSelect';
 import { UserRoleSelect } from './UserRoleSelect';
 import { UserPinReset } from './UserPinReset';
@@ -51,6 +53,8 @@ export function UserForm({
   onUpdate,
   onReload,
 }: UserFormProps) {
+  const credential = useCredentialPolicy(!!onCreate);
+  const { policy } = credential;
   const { t } = useTranslation('translation');
   const [draft, setDraft] = useState({
     username: initial?.username ?? '',
@@ -83,14 +87,15 @@ export function UserForm({
   const requiredErrors = {
     username: !draft.username.trim(),
     displayName: !draft.displayName.trim(),
-    initialPassword: !!onCreate && !isValidPin(draft.initialPassword),
+    initialPassword:
+      !!onCreate && !isValidCredential(draft.initialPassword, policy),
     role: !draft.role.trim(),
   };
   const fieldError = (field: keyof typeof requiredErrors) =>
     failure?.fieldErrors?.[field] ||
     (submitted && requiredErrors[field]
       ? field === 'initialPassword' && draft.initialPassword
-        ? t('pin.invalid')
+        ? credential.invalid
         : t(`access.users.required.${field}`)
       : undefined);
   function update(field: keyof typeof requiredErrors, value: string) {
@@ -138,6 +143,7 @@ export function UserForm({
           event.preventDefault();
           if (
             pending.current ||
+            (!!onCreate && !policy) ||
             resettingPin ||
             (supportsProcessAssignments && !processesReady)
           )
@@ -234,9 +240,18 @@ export function UserForm({
             }}
           />
         )}
+        {onCreate && !policy && (
+          <CredentialPolicyNotice
+            failed={credential.failed}
+            retry={credential.retry}
+          />
+        )}
         {onCreate && (
           <PasswordField
-            placeholder={t('access.users.initialPasswordPlaceholder')}
+            rules={policy ?? undefined}
+            placeholder={credential.text(
+              'access.users.initialPasswordPlaceholder',
+            )}
             label={t('access.users.initialPassword')}
             autoComplete="new-password"
             disabled={busy}
@@ -337,7 +352,11 @@ export function UserForm({
           <Button
             type="submit"
             variant="contained"
-            disabled={busy || (supportsProcessAssignments && !processesReady)}
+            disabled={
+              busy ||
+              (!!onCreate && !policy) ||
+              (supportsProcessAssignments && !processesReady)
+            }
           >
             {t(
               saving
