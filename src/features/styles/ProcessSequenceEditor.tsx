@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { createUuid } from '../../utils/createUuid';
 import {
   closestCenter,
   DndContext,
@@ -144,7 +145,7 @@ function ProcessSequenceContent({
     ) {
       const next = [...steps];
       next.splice(targetIndex, 0, {
-        id: crypto.randomUUID(),
+        id: createUuid(),
         processId: source.processId,
       });
       revealEnd.current = over.id === 'sequence-end';

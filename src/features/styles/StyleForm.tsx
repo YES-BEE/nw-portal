@@ -1,5 +1,6 @@
 ﻿import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { createUuid } from '../../utils/createUuid';
 import {
   Alert,
   Box,
@@ -86,7 +87,7 @@ export function StyleForm({
         );
         setSteps(
           orderedStyleProcesses(route).map((processId) => ({
-            id: crypto.randomUUID(),
+            id: createUuid(),
             processId,
           })),
         );
