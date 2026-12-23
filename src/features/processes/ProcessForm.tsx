@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
+import { createUuid } from '../../utils/createUuid';
 import { useTranslation } from 'react-i18next';
 import {
   Box,
@@ -225,7 +226,7 @@ export function ProcessForm({
         { length: next },
         (_, index) =>
           value.devices[index] ?? {
-            id: crypto.randomUUID(),
+            id: createUuid(),
             name: '',
             description: '',
             tag: '',

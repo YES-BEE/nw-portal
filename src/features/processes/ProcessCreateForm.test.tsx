@@ -65,6 +65,19 @@ async function selectTag(
 }
 
 describe('backend process creation', () => {
+  it('opens the form and adds a machine without crypto.randomUUID on HTTP LAN', async () => {
+    vi.spyOn(globalThis, 'crypto', 'get').mockReturnValue({
+      getRandomValues: crypto.getRandomValues.bind(crypto),
+    } as Crypto);
+    const { user } = await openForm();
+    expect(screen.getByRole('textbox', { name: /Process Name/ })).toBeVisible();
+    await user.click(
+      screen.getByRole('radio', { name: /Machine-level tracking/ }),
+    );
+    await user.click(screen.getByRole('button', { name: 'Add Machine' }));
+    expect(screen.getByRole('textbox', { name: /Machine Name/ })).toBeVisible();
+  });
+
   it('maps form fields, physical NFC UID, and checked QC flag to POST and refreshes the list', async () => {
     const { user } = await openForm();
     await fillBase(user);

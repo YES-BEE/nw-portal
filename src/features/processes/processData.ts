@@ -1,8 +1,10 @@
 import type { ProcessConfiguration } from './types';
 
+import { createUuid } from '../../utils/createUuid';
+
 export function emptyProcess(): ProcessConfiguration {
   return {
-    id: crypto.randomUUID(),
+    id: createUuid(),
     name: '',
     description: '',
     station: '',
