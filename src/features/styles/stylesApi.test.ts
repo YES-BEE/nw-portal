@@ -230,7 +230,6 @@ it.each([
   [403, 'ACCESS_DENIED', 'access', 'none'],
   [404, 'NOT_FOUND', 'notFound', 'reload'],
   [409, 'STYLE_IMMUTABLE', 'conflict', 'none'],
-  [409, 'REPEATED_STATION_NOT_ALLOWED', 'conflict', 'none'],
   [409, 'ROUTE_EDIT_BLOCKED_IN_TRANSIT', 'conflict', 'none'],
   [503, undefined, 'service', 'retry'],
 ])('handles backend %s %s', async (status, code, kind, action) => {

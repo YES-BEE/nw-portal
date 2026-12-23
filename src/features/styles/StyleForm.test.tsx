@@ -82,12 +82,58 @@ it('hides drag/drop panels and disables save when the system has no processes', 
   ).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Save Style' })).toBeDisabled();
 });
-it('requires a selected process and displays the backend rejection for duplicates', async () => {
+it('creates a style with each repeated process in the selected order', async () => {
+  const { user, onSaved } = setup();
+  await user.type(
+    await screen.findByRole('textbox', { name: /Style Number/ }),
+    'STY-REPEAT',
+  );
+  await dragProcessToEnd(user, 'Washing');
+  await dragProcessToEnd(user, 'Washing');
+  await dragProcessToEnd(user, 'Drying');
+  await user.click(screen.getByRole('button', { name: 'Save Style' }));
+  expect(apiClient.post).toHaveBeenCalledWith(
+    'styles',
+    expect.objectContaining({
+      processIds: [
+        styleProcessOptions[0].id,
+        styleProcessOptions[0].id,
+        styleProcessOptions[1].id,
+      ],
+    }),
+    expect.anything(),
+  );
+  expect(onSaved).toHaveBeenCalledWith(styleResponse.id);
+});
+it('creates a route that returns to the washing station', async () => {
+  const { user, onSaved } = setup();
+  await user.type(
+    await screen.findByRole('textbox', { name: /Style Number/ }),
+    'STY-RETURN',
+  );
+  await dragProcessToEnd(user, 'Washing');
+  await dragProcessToEnd(user, 'Drying');
+  await dragProcessToEnd(user, 'Washing');
+  await user.click(screen.getByRole('button', { name: 'Save Style' }));
+  expect(apiClient.post).toHaveBeenCalledWith(
+    'styles',
+    expect.objectContaining({
+      processIds: [
+        styleProcessOptions[0].id,
+        styleProcessOptions[1].id,
+        styleProcessOptions[0].id,
+      ],
+    }),
+    expect.anything(),
+  );
+  expect(onSaved).toHaveBeenCalledWith(styleResponse.id);
+});
+it('requires a selected process and displays backend validation failures', async () => {
   vi.mocked(apiClient.post).mockResolvedValue({
     status: 400,
     data: {
       code: 'INVALID_ARGUMENT',
-      detail: 'Process IDs must be unique and non-null',
+      detail: 'Process is inactive',
     },
   });
   const { user, onSaved } = setup();
@@ -100,9 +146,7 @@ it('requires a selected process and displays the backend rejection for duplicate
   await dragProcessToEnd(user, 'Washing');
   await dragProcessToEnd(user, 'Washing');
   await user.click(screen.getByRole('button', { name: 'Save Style' }));
-  expect(
-    await screen.findByText('Process IDs must be unique and non-null'),
-  ).toBeVisible();
+  expect(await screen.findByText('Process is inactive')).toBeVisible();
   expect(apiClient.post).toHaveBeenCalledWith(
     'styles',
     expect.objectContaining({
@@ -159,8 +203,8 @@ it('preserves entered fields and process order when the backend rejects a route'
   vi.mocked(apiClient.post).mockResolvedValue({
     status: 409,
     data: {
-      code: 'REPEATED_STATION_NOT_ALLOWED',
-      detail: 'Derived route returns to Station 03',
+      code: 'STYLE_IMMUTABLE',
+      detail: 'Style is no longer editable',
     },
   });
   const { user, onSaved } = setup();
@@ -171,7 +215,7 @@ it('preserves entered fields and process order when the backend rejects a route'
   await dragProcessToEnd(user, 'Washing');
   await user.click(screen.getByRole('button', { name: 'Save Style' }));
   expect(await screen.findByRole('alert')).toHaveTextContent(
-    'Derived route returns to Station 03',
+    'Style is no longer editable',
   );
   expect(screen.getByRole('alert')).not.toHaveTextContent('HTTP');
   expect(screen.getByRole('textbox', { name: /Style Number/ })).toHaveValue(
