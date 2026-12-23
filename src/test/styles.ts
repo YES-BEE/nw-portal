@@ -47,6 +47,28 @@ export const styleRouteResponse: StyleRouteResponse = [
     ],
   },
 ];
+export const returningStyleRouteResponse: StyleRouteResponse = [
+  styleRouteResponse[0],
+  {
+    sequence: 2,
+    stationId: 'station-04',
+    stationCode: '04',
+    processes: [
+      {
+        processId: styleProcessOptions[1].id,
+        processCode: 'DRY',
+        sequence: 2,
+        stationId: 'station-04',
+        stationCode: '04',
+      },
+    ],
+  },
+  {
+    ...styleRouteResponse[0],
+    sequence: 3,
+    processes: [{ ...styleRouteResponse[0].processes[0], sequence: 3 }],
+  },
+];
 export const styleRevisionResponse: StyleRevisionResponse = {
   revisionId: 'revision-1',
   revisionNumber: 1,

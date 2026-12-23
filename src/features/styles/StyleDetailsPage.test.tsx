@@ -9,6 +9,7 @@ import {
   styleResponse,
   styleRouteResponse,
   styleProcessOptions,
+  returningStyleRouteResponse,
 } from '../../test/styles';
 import { StyleDetailsPage } from './StyleDetailsPage';
 import type { StyleMode } from './types';
@@ -76,6 +77,29 @@ it.each(['management', 'own'] as const)(
         expect.anything(),
       );
     }
+  },
+);
+it.each(['management', 'own'] as const)(
+  'shows every process occurrence when viewing a returning route for %s',
+  async (mode) => {
+    vi.mocked(apiClient.get).mockImplementation(async (url) => ({
+      status: 200,
+      data:
+        url === 'ui/lookups'
+          ? { processes: apiPage(styleProcessOptions, undefined, 20) }
+          : url.endsWith('/derived-route')
+            ? returningStyleRouteResponse
+            : url.endsWith('/revisions')
+              ? apiPage([], undefined, 10)
+              : styleResponse,
+    }));
+    setup(mode);
+    const processRoute = within(
+      await screen.findByRole('region', { name: 'Ordered lot process route' }),
+    );
+    expect(processRoute.getAllByText('Washing')).toHaveLength(2);
+    expect(processRoute.getByText('Drying')).toBeVisible();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   },
 );
 it('uses the process code if a route process is absent from current lookup choices', async () => {

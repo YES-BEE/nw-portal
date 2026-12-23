@@ -18,6 +18,7 @@ import {
   styleProcessOptions,
   styleRevisionResponse,
   styleHistoryItem,
+  returningStyleRouteResponse,
 } from '../../test/styles';
 import { CanceledError } from 'axios';
 beforeEach(() => vi.restoreAllMocks());
@@ -146,6 +147,36 @@ it('validates the derived station route and treats a draft without a route as em
     },
   });
   expect(await getStyleRoute(style.id)).toEqual([]);
+});
+it.each([
+  [
+    {
+      ...route[0],
+      processes: [
+        route[0].processes[0],
+        { ...route[0].processes[0], sequence: 2 },
+      ],
+    },
+  ],
+  returningStyleRouteResponse,
+])('accepts repeated processes in an ordered route: %j', async (...entries) => {
+  vi.spyOn(apiClient, 'get').mockResolvedValue({ status: 200, data: entries });
+  expect(await getStyleRoute(style.id)).toEqual(entries);
+});
+it.each([
+  [{ ...route[0], processes: [route[0].processes[0], route[0].processes[0]] }],
+  [
+    {
+      ...route[0],
+      processes: [{ ...route[0].processes[0], stationId: 'wrong' }],
+    },
+  ],
+  [{ ...route[0], sequence: 2 }],
+])('rejects inconsistent route occurrences: %j', async (...entries) => {
+  vi.spyOn(apiClient, 'get').mockResolvedValue({ status: 200, data: entries });
+  await expect(getStyleRoute(style.id)).rejects.toMatchObject({
+    failure: { kind: 'invalidResponse' },
+  });
 });
 it('releases a style without inventing a DELETE endpoint or request body', async () => {
   const post = vi.spyOn(apiClient, 'post').mockResolvedValue({

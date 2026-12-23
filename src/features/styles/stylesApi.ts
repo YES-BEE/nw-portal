@@ -190,19 +190,16 @@ function isEntry(value: unknown): value is StyleRouteEntry {
 function route(data: unknown): StyleRouteResponse {
   if (!Array.isArray(data) || !data.every(isEntry)) return invalid();
   let index = 0;
-  const seen = new Set<string>();
   for (const [entryIndex, entry] of data.entries()) {
     if (entry.sequence !== entryIndex + 1) return invalid();
     for (const process of entry.processes) {
       if (
         process.sequence <= index ||
         process.stationId !== entry.stationId ||
-        process.stationCode !== entry.stationCode ||
-        seen.has(process.processId)
+        process.stationCode !== entry.stationCode
       )
         return invalid();
       index = process.sequence;
-      seen.add(process.processId);
     }
   }
   return data;
