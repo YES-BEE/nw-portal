@@ -31,6 +31,20 @@ beforeEach(() => {
     },
   ];
   vi.spyOn(apiClient, 'get').mockImplementation(async (url, config) => {
+    if (url === 'trolleys/summary')
+      return {
+        status: 200,
+        data: {
+          total: records.length,
+          available: records.filter((r) => r.active && r.status === 'AVAILABLE')
+            .length,
+          occupied: records.filter((r) => r.active && r.status !== 'AVAILABLE')
+            .length,
+          inactive: records.filter((r) => !r.active).length,
+          tagged: 0,
+          pendingUid: records.length,
+        },
+      };
     const assigned = (config?.params as { assigned?: boolean } | undefined)
       ?.assigned;
     if (url === 'nfc-tags')
@@ -271,9 +285,17 @@ describe('trolley configuration', () => {
   });
   it('shows empty and failed list states and permits retrying a transient failure', async () => {
     records = [];
-    vi.mocked(apiClient.get).mockResolvedValueOnce({
-      status: 503,
-      data: { detail: 'Trolleys temporarily unavailable' },
+    const normal = vi.mocked(apiClient.get).getMockImplementation()!;
+    let failed = false;
+    vi.mocked(apiClient.get).mockImplementation((url, config) => {
+      if (url === 'trolleys' && !failed) {
+        failed = true;
+        return Promise.resolve({
+          status: 503,
+          data: { detail: 'Trolleys temporarily unavailable' },
+        });
+      }
+      return normal(url, config);
     });
     const { user } = setup();
     expect(await screen.findByRole('alert')).toHaveTextContent(
