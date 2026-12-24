@@ -1,3 +1,4 @@
+import { formatQuantity } from '../lots/lotAllocation';
 import { readSession } from '../auth/session';
 import {
   readDashboardFilters,
@@ -224,7 +225,11 @@ export function DashboardLotsTable({
                   {lot.lot_number}
                 </TableCell>
                 <TableCell>{lot.style_number}</TableCell>
-                <TableCell>{lot.quantity ?? t('lots.quantityUnset')}</TableCell>
+                <TableCell>
+                  {lot.quantity == null
+                    ? t('lots.quantityUnset')
+                    : formatQuantity(lot.quantity, lot.quantity_unit)}
+                </TableCell>
                 <TableCell>
                   <Chip
                     size="small"

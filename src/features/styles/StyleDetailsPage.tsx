@@ -1,4 +1,5 @@
-﻿import { formatDateTime } from '../../utils/formatDateTime';
+import { formatQuantity } from '../lots/lotAllocation';
+import { formatDateTime } from '../../utils/formatDateTime';
 import { useEffect, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -133,7 +134,10 @@ function StyleDetails({
               },
               {
                 label: t('styles.totalQuantity'),
-                value: `${state.style.total_quantity} kg`,
+                value: formatQuantity(
+                  state.style.total_quantity,
+                  state.style.quantity_unit,
+                ),
               },
 
               {

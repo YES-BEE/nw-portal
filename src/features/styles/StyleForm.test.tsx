@@ -42,7 +42,7 @@ function setup(styleId?: string) {
 it('creates a style using backend fields and the dragged process order', async () => {
   const { user, onSaved } = setup();
   await user.type(
-    await screen.findByRole('textbox', { name: /Style Number/ }),
+    await screen.findByRole('textbox', { name: /Style Name/ }),
     ' STY-1001 ',
   );
   await user.type(
@@ -59,6 +59,7 @@ it('creates a style using backend fields and the dragged process order', async (
       description: 'Denim',
       processIds: [styleProcessOptions[1].id, styleProcessOptions[0].id],
       lotCount: 0,
+      quantityUnit: 'KG',
     },
     expect.anything(),
   );
@@ -85,7 +86,7 @@ it('hides drag/drop panels and disables save when the system has no processes', 
 it('creates a style with each repeated process in the selected order', async () => {
   const { user, onSaved } = setup();
   await user.type(
-    await screen.findByRole('textbox', { name: /Style Number/ }),
+    await screen.findByRole('textbox', { name: /Style Name/ }),
     'STY-REPEAT',
   );
   await dragProcessToEnd(user, 'Washing');
@@ -108,7 +109,7 @@ it('creates a style with each repeated process in the selected order', async () 
 it('creates a route that returns to the washing station', async () => {
   const { user, onSaved } = setup();
   await user.type(
-    await screen.findByRole('textbox', { name: /Style Number/ }),
+    await screen.findByRole('textbox', { name: /Style Name/ }),
     'STY-RETURN',
   );
   await dragProcessToEnd(user, 'Washing');
@@ -138,7 +139,7 @@ it('requires a selected process and displays backend validation failures', async
   });
   const { user, onSaved } = setup();
   await user.type(
-    await screen.findByRole('textbox', { name: /Style Number/ }),
+    await screen.findByRole('textbox', { name: /Style Name/ }),
     'STY-1001',
   );
   await user.click(screen.getByRole('button', { name: 'Save Style' }));
@@ -167,7 +168,7 @@ it('loads fresh edit data, requires a revision reason and saves using the chosen
           : { ...styleResponse, status: 'RELEASED' },
   }));
   const { user, onSaved } = setup(styleResponse.id);
-  const number = await screen.findByRole('textbox', { name: /Style Number/ });
+  const number = await screen.findByRole('textbox', { name: /Style Name/ });
   expect(number).toHaveValue(styleResponse.style_number);
   expect(number).toHaveAttribute('readonly');
   await user.click(screen.getByRole('button', { name: 'Save Style' }));
@@ -209,7 +210,7 @@ it('preserves entered fields and process order when the backend rejects a route'
   });
   const { user, onSaved } = setup();
   await user.type(
-    await screen.findByRole('textbox', { name: /Style Number/ }),
+    await screen.findByRole('textbox', { name: /Style Name/ }),
     'STY-1001',
   );
   await dragProcessToEnd(user, 'Washing');
@@ -218,7 +219,7 @@ it('preserves entered fields and process order when the backend rejects a route'
     'Style is no longer editable',
   );
   expect(screen.getByRole('alert')).not.toHaveTextContent('HTTP');
-  expect(screen.getByRole('textbox', { name: /Style Number/ })).toHaveValue(
+  expect(screen.getByRole('textbox', { name: /Style Name/ })).toHaveValue(
     'STY-1001',
   );
   expect(
@@ -235,7 +236,7 @@ it('blocks duplicate saves and aborts a pending create when unmounted', async ()
   );
   const { user, unmount, onSaved } = setup();
   await user.type(
-    await screen.findByRole('textbox', { name: /Style Number/ }),
+    await screen.findByRole('textbox', { name: /Style Name/ }),
     'STY-1001',
   );
   await dragProcessToEnd(user, 'Washing');
@@ -269,24 +270,23 @@ it('updates draft description, planned lots, quantity and process IDs without a 
     .spyOn(apiClient, 'put')
     .mockResolvedValue({ status: 200, data: styleResponse });
   const { user, onSaved } = setup(styleResponse.id);
-  await screen.findByRole('textbox', { name: /Style Number/ });
+  await screen.findByRole('textbox', { name: /Style Name/ });
   const description = screen.getByRole('textbox', { name: 'Description' });
   expect(description).not.toHaveAttribute('readonly');
   expect(
     screen.queryByRole('textbox', { name: /Reason for change/ }),
   ).not.toBeInTheDocument();
-  expect(screen.getByRole('spinbutton', { name: 'Planned Lots' })).toHaveValue(
-    styleResponse.lot_count,
-  );
   await user.clear(description);
   await user.type(description, 'Updated draft');
-  const count = screen.getByRole('spinbutton', { name: 'Planned Lots' });
-  await user.clear(count);
-  await user.type(count, '5');
+  await user.click(screen.getByRole('combobox', { name: 'Quantity unit' }));
+  await user.click(screen.getByRole('option', { name: 'kg' }));
   await user.type(
-    screen.getByRole('spinbutton', { name: 'Garment Quantity per Lot' }),
-    '120',
+    screen.getByRole('spinbutton', { name: 'Total incoming quantity' }),
+    '600',
   );
+  const target = screen.getByRole('spinbutton', { name: 'Target lot size' });
+  await user.clear(target);
+  await user.type(target, '120');
   await user.click(screen.getByRole('button', { name: 'Save Style' }));
   expect(put).toHaveBeenCalledWith(
     `styles/${styleResponse.id}`,
@@ -294,7 +294,14 @@ it('updates draft description, planned lots, quantity and process IDs without a 
       description: 'Updated draft',
       processIds: [styleProcessOptions[0].id],
       lotCount: 5,
-      quantity: 120,
+      quantity: null,
+      quantityUnit: 'KG',
+      allocation: {
+        quantityUnit: 'KG',
+        totalQuantity: 600,
+        targetLotSize: 120,
+        mode: 'FULL_REMAINDER',
+      },
     },
     expect.anything(),
   );
@@ -363,7 +370,7 @@ it('retains the draft process sequence when the backend reports a concurrent rel
     },
   });
   const { user, onSaved } = setup(styleResponse.id);
-  await screen.findByRole('textbox', { name: /Style Number/ });
+  await screen.findByRole('textbox', { name: /Style Name/ });
   await user.click(screen.getByRole('button', { name: 'Save Style' }));
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'Processes cannot change after Style release',
@@ -374,28 +381,25 @@ it('retains the draft process sequence when the backend reports a concurrent rel
   ).toBeVisible();
   expect(onSaved).not.toHaveBeenCalled();
 });
-it('saves a planned lot count and optional per-lot quantity on a new style', async () => {
-  vi.mocked(apiClient.post).mockResolvedValue({
-    status: 200,
-    data: { ...styleResponse, lot_count: 5, lot_quantity: 100 },
-  });
+it('saves the calculator allocation and rejects more than 1000 lots', async () => {
   const { user, onSaved } = setup();
   await user.type(
-    await screen.findByRole('textbox', { name: /Style Number/ }),
+    await screen.findByRole('textbox', { name: /Style Name/ }),
     'PLANNED-01',
   );
   await dragProcessToEnd(user, 'Washing');
-  const count = screen.getByRole('spinbutton', { name: 'Planned Lots' });
-  await user.clear(count);
-  await user.type(count, '1001');
-  await user.click(screen.getByRole('button', { name: 'Save Style' }));
-  expect(apiClient.post).not.toHaveBeenCalled();
-  await user.clear(count);
-  await user.type(count, '5');
+  const total = screen.getByRole('spinbutton', {
+    name: 'Total incoming quantity',
+  });
   await user.type(
-    screen.getByRole('spinbutton', { name: 'Garment Quantity per Lot' }),
+    screen.getByRole('spinbutton', { name: 'Target lot size' }),
     '100',
   );
+  await user.type(total, '100001');
+  await user.click(screen.getByRole('button', { name: 'Save Style' }));
+  expect(apiClient.post).not.toHaveBeenCalled();
+  await user.clear(total);
+  await user.type(total, '500');
   await user.click(screen.getByRole('button', { name: 'Save Style' }));
   expect(apiClient.post).toHaveBeenCalledWith(
     'styles',
@@ -404,7 +408,13 @@ it('saves a planned lot count and optional per-lot quantity on a new style', asy
       description: '',
       processIds: [styleProcessOptions[0].id],
       lotCount: 5,
-      quantity: 100,
+      quantityUnit: 'KG',
+      allocation: {
+        quantityUnit: 'KG',
+        totalQuantity: 500,
+        targetLotSize: 100,
+        mode: 'FULL_REMAINDER',
+      },
     },
     expect.anything(),
   );

@@ -113,13 +113,13 @@
     "historyNoMatches": "No revisions match your search.",
     "backToList": "Back to Styles",
     "backToMine": "Back to Styles",
-    "number": "Style Number",
+    "number": "Style Name",
     "created": "Date of Creation",
     "description": "Description",
     "actions": "Actions",
     "viewNamed": "View {{name}}",
     "search": "Search styles",
-    "searchPlaceholder": "Search by style number, description or status",
+    "searchPlaceholder": "Search by style name, description or status",
     "empty": "No styles found.",
     "sequence": "Production Process Sequence",
     "sequenceOverview": "Selected Processes Overview",
@@ -153,11 +153,11 @@
     "removeStep": "Remove step {{count}}",
     "unavailableProcess": "Unavailable process ({{id}})",
     "errors": {
-      "numberRequired": "Enter a style number.",
+      "numberRequired": "Enter a style name.",
       "sequenceRequired": "Add at least one process to the production sequence.",
       "processRequired": "Remove this step and drag an available process into the sequence."
     },
-    "numberPlaceholder": "Enter a style number",
+    "numberPlaceholder": "Enter a style name",
     "descriptionPlaceholder": "Describe the garment style",
     "searchProcessesPlaceholder": "Search by process name or station",
     "status": "Status",
@@ -857,6 +857,8 @@
       "title": "Import Trolleys",
       "template": "Download Excel template",
       "file": "Excel file",
+      "chooseFile": "Choose file",
+      "noFile": "No file selected",
       "limits": "Excel .xlsx only. Maximum 500 MB.",
       "upload": "Upload and validate",
       "uploadProgress": "Uploading: {{count}}%",
@@ -1021,22 +1023,6 @@
   "lots": {
     "progress": "Progress",
     "progressDescription": "{{percent}}% complete; {{completed}} of {{total}} processes completed or skipped",
-    "qc": {
-      "title": "QC Results",
-      "loading": "Loading QC results",
-      "empty": "No QC results recorded for this lot.",
-      "outcome": "QC Outcome",
-      "inspected": "Inspected Quantity",
-      "passed": "Passed Quantity",
-      "rejected": "Rejected Quantity",
-      "remarks": "Remarks",
-      "completed": "Inspection Completed At",
-      "outcomes": {
-        "PASS": "Passed",
-        "PARTIAL_REJECT": "Partially Rejected",
-        "REJECT": "Rejected"
-      }
-    },
     "title": "Lot Management",
     "pageTitle": "NW Track | Lot Management",
     "description": "Create and manage production lots and view their location history.",
@@ -1110,13 +1096,6 @@
     "detailsDescription": "View the lot, production state and location history.",
     "backToList": "Back to Lots",
     "routeSequence": "Current Route Step",
-    "timeline": "Location History",
-    "occurredAt": "Date and Time",
-    "details": "Details",
-    "timelineSearch": "Search location history",
-    "timelineSearchPlaceholder": "Search by location or event details",
-    "emptyTimeline": "No location history recorded.",
-    "noTimelineMatches": "No location history matches your search.",
     "reload": "Reload lots",
     "failureTitle": "Unable to complete the lot request",
     "failureStatus": "HTTP {{status}}",
@@ -1152,6 +1131,13 @@
       "http": "The lot request could not be completed. Try again."
     },
     "createdSuccess": "Lot created successfully.",
+    "quickSearch": {
+      "label": "Find a Lot",
+      "prompt": "Enter a lot number",
+      "loading": "Searching lots…",
+      "empty": "No matching lots",
+      "failed": "Could not search lots. Press Enter to retry."
+    },
     "storageUnitLocation": "Storage Unit {{code}}"
   },
   "pin": {

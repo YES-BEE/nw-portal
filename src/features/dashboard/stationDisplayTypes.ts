@@ -29,6 +29,7 @@ export interface StationDisplayLot {
   styleId: string;
   styleNumber: string;
   quantity: number | null;
+  quantityUnit?: string | null;
   lotStatus: DisplayLotStatus;
   queue: StationQueue;
   workStatus: StationWorkStatus;
@@ -67,10 +68,17 @@ export interface StationDisplayOverview {
     label: string;
   };
   summary: {
-    targetQuantity: number;
-    completedQuantity: number;
-    skippedQuantity: number;
-    pendingQuantity: number;
+    quantityTotals?: {
+      quantityUnit: string | null;
+      targetQuantity: number;
+      completedQuantity: number;
+      skippedQuantity: number;
+      pendingQuantity: number;
+    }[];
+    targetQuantity: number | null;
+    completedQuantity: number | null;
+    skippedQuantity: number | null;
+    pendingQuantity: number | null;
     unknownQuantityLotCount: number;
     inProcessLotCount: number;
     delayedLotCount: number;

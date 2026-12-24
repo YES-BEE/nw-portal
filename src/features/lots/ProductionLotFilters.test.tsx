@@ -72,7 +72,7 @@ it.each(['styles', 'lots'] as const)(
       name: kind === 'lots' ? 'NEW-0-0 / STYLE' : 'NEW-0-0',
     });
     await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(10));
-    expect(loadOptions.mock.calls[2][1]).toMatchObject({
+    expect(loadOptions.mock.calls.at(-1)?.[1]).toMatchObject({
       page: 0,
       search: 'NEW',
     });

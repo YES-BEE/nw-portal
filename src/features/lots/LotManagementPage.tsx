@@ -1,4 +1,5 @@
-﻿import { useCallback, useEffect, useState } from 'react';
+import { formatQuantity } from './lotAllocation';
+import { useCallback, useEffect, useState } from 'react';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -175,24 +176,26 @@ function LotWorkspace({
             {t('lots.description')}
           </Typography>
         </Box>
-        <Button
-          variant="contained"
-          startIcon={<AddIcon />}
-          disabled={busy || lookup.status !== 'ready' || !styles.length}
-          onClick={async () => {
-            setPreparingForm(true);
-            try {
-              setFormStyles(await getLotStyleOptions());
-              setCreating(true);
-            } catch (error) {
-              setStyleError(lotsFailure(error));
-            } finally {
-              setPreparingForm(false);
-            }
-          }}
-        >
-          {t('lots.add')}
-        </Button>
+        <Stack direction="row" spacing={1}>
+          <Button
+            variant="contained"
+            startIcon={<AddIcon />}
+            disabled={busy || lookup.status !== 'ready' || !styles.length}
+            onClick={async () => {
+              setPreparingForm(true);
+              try {
+                setFormStyles(await getLotStyleOptions());
+                setCreating(true);
+              } catch (error) {
+                setStyleError(lotsFailure(error));
+              } finally {
+                setPreparingForm(false);
+              }
+            }}
+          >
+            {t('lots.add')}
+          </Button>
+        </Stack>
       </Stack>
 
       {lookup.status === 'error' && (
@@ -335,7 +338,9 @@ function LotWorkspace({
                     {lot.lot_number}
                   </TableCell>
                   <TableCell>
-                    {lot.quantity ?? t('lots.quantityUnset')}
+                    {lot.quantity == null
+                      ? t('lots.quantityUnset')
+                      : formatQuantity(lot.quantity, lot.quantity_unit)}
                   </TableCell>
                   <TableCell>
                     {lot.trolley_code || t('lots.trolley.notAssigned')}

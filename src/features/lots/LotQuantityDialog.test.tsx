@@ -36,7 +36,7 @@ it('changes only this lot with a required reason and returns the updated respons
   );
   expect(onSaved).toHaveBeenCalledWith({ ...lotResponse, quantity: 120 });
 });
-it.each(['', '0', '-1', '1.5', '2147483648'])(
+it.each(['', '0', '-1', '1.555', '2147483648'])(
   'rejects invalid quantity %s',
   async (quantity) => {
     const { user } = setup();
@@ -158,4 +158,13 @@ it('prevents duplicate submissions and aborts a pending save on unmount', async 
   expect(signal?.aborted).toBe(true);
   await act(async () => resolve({ status: 200, data: lotResponse }));
   expect(onSaved).not.toHaveBeenCalled();
+});
+
+it('allows kg decimals while pieces remain whole', async () => {
+  const { user } = setup({ ...lotResponse, quantity_unit: 'PIECES' });
+  await user.clear(screen.getByRole('spinbutton'));
+  await user.type(screen.getByRole('spinbutton'), '1.5');
+  await user.type(screen.getByRole('textbox', { name: /Reason/ }), 'Recount');
+  await user.click(screen.getByRole('button', { name: 'Save Quantity' }));
+  expect(apiClient.put).not.toHaveBeenCalled();
 });

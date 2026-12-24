@@ -1,3 +1,4 @@
+import { LotQuickSearch } from '../features/lots/LotQuickSearch';
 import Inventory2OutlinedIcon from '@mui/icons-material/Inventory2Outlined';
 import { useEffect, useRef, useState } from 'react';
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
@@ -98,6 +99,9 @@ export function ConfigurationLayout() {
     ),
     modules,
     permissions,
+  );
+  const canFindLots = [...visibleMainItems, ...visibleConfigurationItems].some(
+    (item) => item.permission === 'lots',
   );
   const hasConfigurations = visibleConfigurationItems.length > 0;
   const isActive = (path: string) =>
@@ -353,7 +357,7 @@ export function ConfigurationLayout() {
               sx={{
                 flex: 1,
                 minWidth: 0,
-                display: 'flex',
+                display: { xs: canFindLots ? 'none' : 'flex', md: 'flex' },
                 flexDirection: 'column',
                 justifyContent: 'center',
               }}
@@ -380,6 +384,7 @@ export function ConfigurationLayout() {
                 {t('configuration.tagline')}
               </Typography>
             </Box>
+            {canFindLots && <LotQuickSearch key={pathname} />}
             {session && (
               <Box
                 role="group"

@@ -100,9 +100,10 @@ function HistoryChanges({
         const detail = row.allProcesses
           ? t('uatUsers.allProcesses')
           : names.join(', ');
-        const station = [row.stationNumber, row.stationName]
-          .filter(Boolean)
-          .join(' - ');
+        const station =
+          typeof row.stationName === 'string' && row.stationName.trim()
+            ? row.stationName
+            : t('common.notProvided');
         return detail ? `${station}: ${detail}` : station;
       }
       return JSON.stringify(value);

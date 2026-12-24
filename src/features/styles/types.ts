@@ -1,3 +1,4 @@
+import type { AllocationRequest, QuantityUnit } from '../lots/lotAllocation';
 import type { ApiPage } from '../../api/collections';
 export type StyleMode = 'management' | 'own';
 export type StyleStatus = 'DRAFT' | 'RELEASED' | 'IN_PRODUCTION' | 'COMPLETED';
@@ -12,11 +13,15 @@ export interface StyleResponse {
   version: number;
   lot_count: number;
   lot_quantity: number | null;
+  quantity_unit?: QuantityUnit | null;
+  lot_allocation?: unknown;
 }
 export interface StyleDetailsResponse extends StyleResponse {
   total_quantity: number;
 }
 export interface CreateStyleRequest {
+  quantityUnit?: QuantityUnit;
+  allocation?: AllocationRequest;
   styleNumber: string;
   description?: string | null;
   processIds?: string[] | null;
@@ -24,6 +29,8 @@ export interface CreateStyleRequest {
   quantity?: number | null;
 }
 export interface UpdateDraftStyleRequest {
+  quantityUnit?: QuantityUnit;
+  allocation?: AllocationRequest;
   description?: string | null;
   processIds: string[];
   lotCount: number;

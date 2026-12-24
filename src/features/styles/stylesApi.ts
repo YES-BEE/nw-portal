@@ -155,7 +155,9 @@ function isStyle(value: unknown): value is StyleResponse {
     nonnegative(row.lot_count) &&
     row.lot_count <= 1000 &&
     (row.lot_quantity === null ||
-      (nonnegative(row.lot_quantity) && row.lot_quantity > 0))
+      (typeof row.lot_quantity === 'number' &&
+        Number.isFinite(row.lot_quantity) &&
+        row.lot_quantity > 0))
   );
 }
 function single(data: unknown, id?: string): StyleResponse {
@@ -231,7 +233,14 @@ export async function getStyle(
     ),
     id,
   );
-  if (!('total_quantity' in style) || !nonnegative(style.total_quantity))
+  if (
+    !('total_quantity' in style) ||
+    !(
+      typeof style.total_quantity === 'number' &&
+      Number.isFinite(style.total_quantity) &&
+      style.total_quantity >= 0
+    )
+  )
     return invalid();
   return { ...style, total_quantity: style.total_quantity };
 }

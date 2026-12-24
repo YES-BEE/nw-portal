@@ -188,3 +188,41 @@ it.each([401, 403, 404, 503])(
     });
   },
 );
+
+it('accepts decimal quantities and separate mixed unit station totals', async () => {
+  vi.spyOn(apiClient, 'get').mockResolvedValue({
+    status: 200,
+    data: {
+      ...stationOverview,
+      summary: {
+        ...stationOverview.summary,
+        targetQuantity: null,
+        completedQuantity: null,
+        pendingQuantity: null,
+        skippedQuantity: null,
+        quantityTotals: [
+          {
+            quantityUnit: 'KG',
+            targetQuantity: 91.67,
+            completedQuantity: 0,
+            pendingQuantity: 91.67,
+            skippedQuantity: 0,
+          },
+          {
+            quantityUnit: 'PIECES',
+            targetQuantity: 3,
+            completedQuantity: 0,
+            pendingQuantity: 3,
+            skippedQuantity: 0,
+          },
+        ],
+      },
+    },
+  });
+  await expect(getStationOverview(stationId)).resolves.toMatchObject({
+    summary: {
+      targetQuantity: null,
+      quantityTotals: [{ targetQuantity: 91.67 }, { targetQuantity: 3 }],
+    },
+  });
+});

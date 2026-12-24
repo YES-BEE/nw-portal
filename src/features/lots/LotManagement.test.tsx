@@ -8,9 +8,8 @@ import { renderWithProviders } from '../../test/render';
 import {
   lotResponse,
   lotStyleOption,
-  lotEvent,
-  lotQcResponse,
   lotBatchResponse,
+  lotJourneyResponse,
 } from '../../test/lots';
 import { LotManagementPage } from './LotManagementPage';
 import { LotDetailsPage } from './LotDetailsPage';
@@ -23,13 +22,14 @@ beforeEach(() => {
     data:
       url === 'ui/lookups'
         ? { styles: apiPage([lotStyleOption], undefined, 20) }
-        : url.endsWith('/qc')
-          ? lotQcResponse
-          : url.endsWith('/timeline')
-            ? apiPage([lotEvent], undefined, 10)
-            : url === 'lots' || url.endsWith('/lots')
-              ? apiPage([lotResponse], undefined, 10)
-              : lotResponse,
+        : url.endsWith('/journey')
+          ? {
+              ...lotJourneyResponse,
+              summary: { ...lotJourneyResponse.summary, ...lotResponse },
+            }
+          : url === 'lots' || url.endsWith('/lots')
+            ? apiPage([lotResponse], undefined, 10)
+            : lotResponse,
   }));
   vi.spyOn(apiClient, 'post').mockImplementation(async (url) => ({
     status: 200,
@@ -89,11 +89,12 @@ it.each(['list', 'details'])(
           ? { styles: apiPage([lotStyleOption], undefined, 20) }
           : url === 'lots'
             ? apiPage([current], undefined, 10)
-            : url.endsWith('/timeline')
-              ? apiPage([lotEvent], undefined, 10)
-              : url.endsWith('/qc')
-                ? lotQcResponse
-                : current,
+            : url.endsWith('/journey')
+              ? {
+                  ...lotJourneyResponse,
+                  summary: { ...lotJourneyResponse.summary, ...current },
+                }
+              : current,
     }));
     vi.spyOn(apiClient, 'put').mockImplementation(async () => {
       current = { ...current, quantity: 120, version: 1 };
@@ -130,7 +131,7 @@ it.each(['list', 'details'])(
     await waitFor(() =>
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
     );
-    expect(await screen.findByText('120')).toBeVisible();
+    expect((await screen.findAllByText('120 kg')).length).toBeGreaterThan(0);
     expect(screen.getByText('Lot quantity updated.')).toBeVisible();
     expect(apiClient.put).toHaveBeenCalledWith(
       'lots/lot-id',
@@ -139,7 +140,7 @@ it.each(['list', 'details'])(
     );
   },
 );
-it('creates a lot from a released style, then fetches its details and timeline', async () => {
+it('allocates a lot from a released style and opens its shared journey', async () => {
   const user = userEvent.setup();
   renderList();
   await screen.findByRole('link', { name: 'View lot LOT-001' });
@@ -149,7 +150,7 @@ it('creates a lot from a released style, then fetches its details and timeline',
   await user.click(screen.getByRole('button', { name: 'Add Lots' }));
   const form = screen.getByRole('form', { name: 'Create Production Lots' });
   expect(form).toHaveAccessibleDescription(
-    'Choose a style and the number of lots to create. Lot numbers are assigned automatically. Garment quantity per lot is optional.',
+    'Allocate incoming quantity into lots. Lot numbers are assigned automatically; the allocation must match the incoming total.',
   );
   await user.click(within(form).getByRole('combobox', { name: /Style/ }));
   await user.click(screen.getByRole('option', { name: 'STY-001' }));
@@ -157,7 +158,14 @@ it('creates a lot from a released style, then fetches its details and timeline',
     within(form).queryByRole('textbox', { name: /Lot Number/ }),
   ).not.toBeInTheDocument();
   await user.type(
-    within(form).getByRole('spinbutton', { name: /Quantity/ }),
+    within(form).getByRole('spinbutton', { name: 'Total incoming quantity' }),
+    '200',
+  );
+  await user.clear(
+    within(form).getByRole('spinbutton', { name: 'Target lot size' }),
+  );
+  await user.type(
+    within(form).getByRole('spinbutton', { name: 'Target lot size' }),
     '200',
   );
   await user.click(within(form).getByRole('button', { name: 'Create Lots' }));
@@ -166,15 +174,24 @@ it('creates a lot from a released style, then fetches its details and timeline',
   ).toBeVisible();
   expect(apiClient.post).toHaveBeenCalledWith(
     'styles/style-id/lots',
-    { lotCount: 1, quantity: 200 },
+    {
+      allocation: {
+        quantityUnit: 'KG',
+        totalQuantity: 200,
+        targetLotSize: 200,
+        mode: 'FULL_REMAINDER',
+      },
+    },
     expect.anything(),
   );
-  expect(await screen.findByText('PASS')).toBeVisible();
   expect(
-    await screen.findByRole('heading', { name: 'QC Results' }),
+    (await screen.findAllByText('Released To Production')).length,
+  ).toBeGreaterThan(0);
+  expect(
+    await screen.findByRole('heading', { name: 'Quality results' }),
   ).toBeVisible();
   expect(await screen.findByText('Two damaged pieces')).toBeVisible();
-  expect(screen.getAllByText(/12\/11\/2026/).length).toBeGreaterThan(0);
+
   expect(screen.queryByText('hidden-location-id')).not.toBeInTheDocument();
   expect(screen.queryByText('hidden-actor-id')).not.toBeInTheDocument();
   expect(screen.queryByText('lot-id')).not.toBeInTheDocument();
@@ -248,17 +265,32 @@ it('validates quantity locally and retains the form and backend conflict explana
       onReload={vi.fn()}
     />,
   );
-  await user.type(screen.getByRole('spinbutton', { name: /Quantity/ }), '0');
+  await user.clear(screen.getByRole('spinbutton', { name: 'Target lot size' }));
+  await user.type(
+    screen.getByRole('spinbutton', { name: 'Target lot size' }),
+    '200',
+  );
+  await user.type(
+    screen.getByRole('spinbutton', { name: 'Total incoming quantity' }),
+    '0',
+  );
   await user.click(screen.getByRole('button', { name: 'Create Lots' }));
   expect(apiClient.post).not.toHaveBeenCalled();
-  await user.clear(screen.getByRole('spinbutton', { name: /Quantity/ }));
-  await user.type(screen.getByRole('spinbutton', { name: /Quantity/ }), '200');
+  await user.clear(
+    screen.getByRole('spinbutton', { name: 'Total incoming quantity' }),
+  );
+  await user.type(
+    screen.getByRole('spinbutton', { name: 'Total incoming quantity' }),
+    '200',
+  );
   await user.click(screen.getByRole('button', { name: 'Create Lots' }));
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'This lot number is already in use.',
   );
   expect(screen.getByRole('alert')).not.toHaveTextContent('409');
-  expect(screen.getByRole('spinbutton', { name: /Quantity/ })).toHaveValue(200);
+  expect(
+    screen.getByRole('spinbutton', { name: 'Total incoming quantity' }),
+  ).toHaveValue(200);
   expect(onCreated).not.toHaveBeenCalled();
   vi.mocked(apiClient.post).mockResolvedValue({
     status: 200,
@@ -268,7 +300,14 @@ it('validates quantity locally and retains the form and backend conflict explana
   await waitFor(() => expect(onCreated).toHaveBeenCalled());
   expect(apiClient.post).toHaveBeenLastCalledWith(
     'styles/style-id/lots',
-    { lotCount: 1, quantity: 200 },
+    {
+      allocation: {
+        quantityUnit: 'KG',
+        totalQuantity: 200,
+        targetLotSize: 200,
+        mode: 'FULL_REMAINDER',
+      },
+    },
     expect.anything(),
   );
 });
@@ -377,7 +416,7 @@ it('hides cancelled lots on later pages and preserves navigation through empty p
     await screen.findByRole('rowheader', { name: 'LOT-001' }),
   ).toBeVisible();
 });
-it('does not fetch a timeline when the lot detail request is forbidden', async () => {
+it('does not fetch the journey when the lot detail request is forbidden', async () => {
   vi.mocked(apiClient.get).mockResolvedValue({
     status: 403,
     data: {
@@ -397,52 +436,58 @@ it('does not fetch a timeline when the lot detail request is forbidden', async (
   );
   expect(apiClient.get).toHaveBeenCalledTimes(1);
 });
-it('creates multiple lots with optional quantities and validates the batch size', async () => {
-  const user = userEvent.setup();
-  const onCreated = vi.fn();
-  const batch = {
-    createdCount: 2,
-    items: [
-      { ...lotResponse, quantity: null },
-      { ...lotResponse, id: 'lot-2', lot_number: 'LOT-2', quantity: null },
-    ],
-  };
-  vi.mocked(apiClient.post).mockResolvedValue({ status: 200, data: batch });
+it('creates multiple lots from an exact allocation and validates the lot limit', async () => {
+  const user = userEvent.setup(),
+    onCreated = vi.fn();
+  const items = [
+    { ...lotResponse, quantity: 100 },
+    { ...lotResponse, id: 'lot-2', lot_number: 'LOT-2', quantity: 100 },
+  ];
+  vi.mocked(apiClient.post).mockResolvedValue({
+    status: 200,
+    data: { createdCount: 2, items },
+  });
   renderWithProviders(
     <LotForm
-      styles={[{ ...lotStyleOption, status: 'COMPLETED' }]}
+      styles={[lotStyleOption]}
       initialStyleId="style-id"
       onCreated={onCreated}
       onClose={vi.fn()}
       onReload={vi.fn()}
     />,
   );
-  const count = screen.getByRole('spinbutton', { name: /Number of Lots/ });
-  await user.clear(count);
-  await user.type(count, '1001');
+  const total = screen.getByRole('spinbutton', {
+    name: 'Total incoming quantity',
+  });
+  await user.type(
+    screen.getByRole('spinbutton', { name: 'Target lot size' }),
+    '100',
+  );
+  await user.type(total, '100001');
   await user.click(screen.getByRole('button', { name: 'Create Lots' }));
   expect(apiClient.post).not.toHaveBeenCalled();
-  expect(
-    screen.getByText('Enter a whole number between 1 and 1000.'),
-  ).toBeVisible();
-  await user.clear(count);
-  await user.type(count, '2');
+  await user.clear(total);
+  await user.type(total, '200');
   await user.click(screen.getByRole('button', { name: 'Create Lots' }));
+  expect(onCreated).toHaveBeenCalledWith({ createdCount: 2, items });
   expect(apiClient.post).toHaveBeenCalledWith(
     'styles/style-id/lots',
-    { lotCount: 2 },
+    {
+      allocation: {
+        quantityUnit: 'KG',
+        totalQuantity: 200,
+        targetLotSize: 100,
+        mode: 'FULL_REMAINDER',
+      },
+    },
     expect.anything(),
   );
-  expect(onCreated).toHaveBeenCalledWith(batch);
-  expect(
-    screen.queryByRole('textbox', { name: /Lot Number/ }),
-  ).not.toBeInTheDocument();
 });
-it('returns to the list after creating a batch and displays unset quantities', async () => {
+it('returns to the list after creating a batch with explicit quantities and units', async () => {
   const user = userEvent.setup();
   const items = [
-    { ...lotResponse, quantity: null },
-    { ...lotResponse, id: 'lot-2', lot_number: 'LOT-2', quantity: null },
+    { ...lotResponse, quantity: 100 },
+    { ...lotResponse, id: 'lot-2', lot_number: 'LOT-2', quantity: 100 },
   ];
   vi.mocked(apiClient.post).mockImplementation(async () => {
     vi.mocked(apiClient.get).mockImplementation(async (url) => ({
@@ -461,15 +506,18 @@ it('returns to the list after creating a batch and displays unset quantities', a
   await user.click(screen.getByRole('button', { name: 'Add Lots' }));
   await user.click(screen.getByRole('combobox', { name: /^Style/ }));
   await user.click(screen.getByRole('option', { name: 'STY-001' }));
-  await user.clear(screen.getByRole('spinbutton', { name: /Number of Lots/ }));
   await user.type(
-    screen.getByRole('spinbutton', { name: /Number of Lots/ }),
-    '2',
+    screen.getByRole('spinbutton', { name: 'Target lot size' }),
+    '100',
+  );
+  await user.type(
+    screen.getByRole('spinbutton', { name: 'Total incoming quantity' }),
+    '200',
   );
   await user.click(screen.getByRole('button', { name: 'Create Lots' }));
   expect(await screen.findByText('2 lots created successfully.')).toBeVisible();
   expect(await screen.findByText('LOT-2')).toBeVisible();
-  expect(screen.getAllByText('Not specified')).toHaveLength(2);
+  expect(screen.getAllByText('100 kg')).toHaveLength(2);
   expect(screen.queryByRole('form')).not.toBeInTheDocument();
 });
 it('does not offer trolley mapping for processing or terminal lots', async () => {

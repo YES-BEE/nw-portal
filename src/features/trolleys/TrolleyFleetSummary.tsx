@@ -63,12 +63,24 @@ export function TrolleyFleetSummary({ refresh }: { refresh: number }) {
             <Paper
               variant="outlined"
               key={key}
-              sx={{ p: 1.5, flex: '1 1 130px' }}
+              sx={{ p: 1.25, flex: '1 1 130px' }}
             >
-              <Typography variant="body2">
+              <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
                 {t(`trolleys.imports.summary.${key}`)}
               </Typography>
-              <Typography variant="h5">{current.data?.[key]}</Typography>
+              <Typography
+                component="p"
+                sx={{
+                  fontSize: 20,
+                  fontWeight: 700,
+                  lineHeight: 1.25,
+                  mt: 0.25,
+                  fontVariantNumeric: 'tabular-nums',
+                  color: '#091832',
+                }}
+              >
+                {current.data?.[key]}
+              </Typography>
             </Paper>
           ))}
         </Stack>

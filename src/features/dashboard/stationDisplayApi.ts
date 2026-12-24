@@ -26,6 +26,8 @@ const nullableText = (value: unknown) =>
   value === null || typeof value === 'string';
 const count = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+const amount = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value) && value >= 0;
 const nullableCount = (value: unknown) => value === null || count(value);
 const sameId = (value: unknown, expected: string) =>
   isUuid(value) && value.toLowerCase() === expected.toLowerCase();
@@ -70,7 +72,7 @@ function lot(value: unknown): value is StationDisplayLot {
     text(value.lotNumber) &&
     text(value.styleNumber) &&
     (value.quantity === null ||
-      (count(value.quantity) && value.quantity > 0)) &&
+      (amount(value.quantity) && value.quantity > 0)) &&
     isContractValue(displayLotStatuses, value.lotStatus) &&
     !['COMPLETED', 'CANCELLED'].includes(value.lotStatus) &&
     isContractValue(stationQueues, value.queue) &&
@@ -163,10 +165,29 @@ export async function getStationOverview(
       'completedQuantity',
       'skippedQuantity',
       'pendingQuantity',
-      'unknownQuantityLotCount',
-      'inProcessLotCount',
-      'delayedLotCount',
-    ].every((key) => count((data.summary as Record<string, unknown>)[key])) ||
+    ].every(
+      (key) =>
+        (data.summary as Record<string, unknown>)[key] === null ||
+        amount((data.summary as Record<string, unknown>)[key]),
+    ) ||
+    (data.summary.quantityTotals !== undefined &&
+      (!Array.isArray(data.summary.quantityTotals) ||
+        !data.summary.quantityTotals.every(
+          (row) =>
+            object(row) &&
+            [null, 'KG', 'PIECES'].includes(
+              row.quantityUnit as string | null,
+            ) &&
+            [
+              'targetQuantity',
+              'completedQuantity',
+              'skippedQuantity',
+              'pendingQuantity',
+            ].every((key) => amount(row[key])),
+        ))) ||
+    !['unknownQuantityLotCount', 'inProcessLotCount', 'delayedLotCount'].every(
+      (key) => count((data.summary as Record<string, unknown>)[key]),
+    ) ||
     !timestamp(data.snapshotAt) ||
     !count(data.refreshIntervalSeconds) ||
     data.refreshIntervalSeconds < 1 ||

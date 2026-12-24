@@ -3,23 +3,15 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { CanceledError, type InternalAxiosRequestConfig } from 'axios';
 import { apiClient } from '../../api/client';
 import { loginResponse } from '../../test/auth';
-import {
-  lotResponse,
-  lotStyleOption,
-  lotEvent,
-  lotQcResponse,
-  lotBatchResponse,
-} from '../../test/lots';
+import { lotResponse, lotStyleOption, lotBatchResponse } from '../../test/lots';
 import { setAuthenticatedSession } from '../auth/session';
 import {
   getLots,
   getLot,
   createLots,
   cancelLot,
-  getLotTimeline,
   getLotStyleOptions,
   parseLotsFailure,
-  getLotQc,
   getAvailableLotTrolleys,
   assignLotTrolley,
   unassignLotTrolley,
@@ -200,61 +192,6 @@ it('loads available trolleys through the lots-authorized endpoint and maps/unmap
     failure: { kind: 'conflict', message: 'Trolley is already assigned' },
   });
 });
-it('fetches a typed QC inspection using the encoded lot ID and abort signal', async () => {
-  respond({ ...lotQcResponse, lot_id: 'lot/id' });
-  const controller = new AbortController();
-  await expect(getLotQc('lot/id', controller.signal)).resolves.toEqual({
-    ...lotQcResponse,
-    lot_id: 'lot/id',
-  });
-  expect(adapter.mock.calls[0][0]).toMatchObject({
-    url: 'lots/lot%2Fid/qc',
-    method: 'get',
-    signal: controller.signal,
-  });
-});
-it('returns no QC result only for the backend missing-inspection response', async () => {
-  respond(
-    { code: 'NOT_FOUND', detail: 'Requested resource was not found' },
-    404,
-  );
-  await expect(getLotQc('lot-id')).resolves.toBeNull();
-  respond({ detail: 'QC access denied' }, 403);
-  await expect(getLotQc('lot-id')).rejects.toMatchObject({
-    failure: { kind: 'access', message: 'QC access denied' },
-  });
-});
-it.each([
-  { ...lotQcResponse, lot_id: 'different-lot' },
-  { ...lotQcResponse, good_quantity: '198' },
-  { ...lotQcResponse, rejected_quantity: -1 },
-  { ...lotQcResponse, inspected_quantity: 201 },
-  { ...lotQcResponse, outcome: 'INVALID' },
-  { ...lotQcResponse, completed_at: 'invalid-date' },
-  [],
-  null,
-])('rejects malformed successful QC responses: %j', async (data) => {
-  respond(data);
-  await expect(getLotQc('lot-id')).rejects.toMatchObject({
-    failure: { kind: 'invalidResponse' },
-  });
-});
-it('accepts nullable QC metadata and preserves cancellation and service failures', async () => {
-  const nullable = {
-    ...lotQcResponse,
-    reason: null,
-    operator_id: null,
-    completed_at: null,
-  };
-  respond(nullable);
-  await expect(getLotQc('lot-id')).resolves.toEqual(nullable);
-  respond({ detail: 'QC service unavailable' }, 503);
-  await expect(getLotQc('lot-id')).rejects.toMatchObject({
-    failure: { kind: 'service', message: 'QC service unavailable' },
-  });
-  adapter.mockRejectedValueOnce(new CanceledError());
-  await expect(getLotQc('lot-id')).rejects.toBeInstanceOf(CanceledError);
-});
 function respond(data: unknown, status = 200) {
   adapter.mockImplementation(async (config) => ({
     config,
@@ -353,22 +290,6 @@ it('loads released style options from lookups without requiring style management
     styles: apiPage([{ ...lotStyleOption, status: 'DRAFT' }], undefined, 20),
   });
   await expect(getLotStyleOptions()).rejects.toMatchObject({
-    failure: { kind: 'invalidResponse' },
-  });
-});
-it('accepts timeline projections without IDs, including identical events, and forwards paging/search', async () => {
-  const page = { items: [lotEvent, lotEvent], ...query, totalElements: 2 };
-  respond(page);
-  await expect(getLotTimeline('lot-id', query)).resolves.toMatchObject({
-    items: [lotEvent, lotEvent],
-    totalElements: 2,
-  });
-  expect(adapter.mock.calls[0][0]).toMatchObject({
-    url: 'lots/lot-id/timeline',
-    params: query,
-  });
-  respond({ ...page, items: [{ ...lotEvent, occurred_at: 'bad-date' }] });
-  await expect(getLotTimeline('lot-id', query)).rejects.toMatchObject({
     failure: { kind: 'invalidResponse' },
   });
 });

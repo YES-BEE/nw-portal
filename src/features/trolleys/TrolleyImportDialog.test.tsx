@@ -308,3 +308,94 @@ it('given a database conflict found at confirmation shows its Excel row and bloc
   expect(screen.getByRole('button', { name: 'Confirm import' })).toBeDisabled();
   expect(saved).not.toHaveBeenCalled();
 });
+
+it.each([
+  {
+    state: 'NEEDS_CORRECTION' as const,
+    errorRows: 1,
+    text: '1 row needs correction',
+  },
+  {
+    state: 'FAILED' as const,
+    errorRows: 0,
+    text: 'Workbook validation failed.',
+  },
+  { state: 'EXPIRED' as const, errorRows: 0, text: 'This preview expired.' },
+])(
+  'closing a $state import reopens a clean form instead of resuming it',
+  async ({ state, errorRows }) => {
+    vi.mocked(api.uploadImport).mockResolvedValue({
+      ...ready,
+      state,
+      errorRows,
+    });
+    const user = userEvent.setup(),
+      close = vi.fn();
+    const first = renderWithProviders(
+      <TrolleyImportDialog onClose={close} onSaved={vi.fn()} />,
+    );
+    await user.upload(
+      screen.getByLabelText('Excel file'),
+      new File(['xlsx'], 'fleet.xlsx'),
+    );
+    await user.click(
+      screen.getByRole('button', { name: 'Upload and validate' }),
+    );
+    await screen.findByRole('button', { name: 'Confirm import' });
+    expect(
+      screen.getByRole('button', { name: 'Confirm import' }),
+    ).toBeDisabled();
+    expect(sessionStorage.getItem('nw-trolley-create-test-operator')).toBe(
+      ready.id,
+    );
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    expect(close).toHaveBeenCalledOnce();
+    expect(
+      sessionStorage.getItem('nw-trolley-create-test-operator'),
+    ).toBeNull();
+    first.unmount();
+    vi.mocked(api.getImport).mockClear();
+    renderWithProviders(
+      <TrolleyImportDialog onClose={vi.fn()} onSaved={vi.fn()} />,
+    );
+    expect(screen.getByText('No file selected')).toBeVisible();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Confirm import' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Upload and validate' }),
+    ).toBeDisabled();
+    expect(api.getImport).not.toHaveBeenCalled();
+  },
+);
+
+it('closing with Escape clears an import request error and its saved preview', async () => {
+  const user = userEvent.setup(),
+    close = vi.fn();
+  vi.mocked(api.confirmImport).mockRejectedValue(
+    new Error('Connection interrupted'),
+  );
+  const first = renderWithProviders(
+    <TrolleyImportDialog onClose={close} onSaved={vi.fn()} />,
+  );
+  await user.upload(
+    screen.getByLabelText('Excel file'),
+    new File(['xlsx'], 'fleet.xlsx'),
+  );
+  await user.click(screen.getByRole('button', { name: 'Upload and validate' }));
+  await user.click(
+    await screen.findByRole('button', { name: 'Confirm import' }),
+  );
+  expect(await screen.findByText('Connection interrupted')).toBeVisible();
+  await user.keyboard('{Escape}');
+  expect(close).toHaveBeenCalledOnce();
+  first.unmount();
+  vi.mocked(api.getImport).mockClear();
+  renderWithProviders(
+    <TrolleyImportDialog onClose={vi.fn()} onSaved={vi.fn()} />,
+  );
+  expect(screen.getByText('No file selected')).toBeVisible();
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  expect(api.getImport).not.toHaveBeenCalled();
+});

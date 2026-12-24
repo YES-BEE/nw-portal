@@ -1,4 +1,6 @@
-﻿import axios, { type AxiosResponse } from 'axios';
+import type { LotJourney, LotLookupResult } from './journeyTypes';
+import { allocationPreview } from './lotAllocation';
+import axios, { type AxiosResponse } from 'axios';
 import { apiClient } from '../../api/client';
 import {
   collectApiItems,
@@ -12,13 +14,10 @@ import type {
   CreateLotsRequest,
   CancelLotRequest,
   CancelLotResponse,
-  LotTimelineEvent,
   LotStyleOption,
   LotLookupsResponse,
   LotsFailure,
   LotsQuery,
-  JsonValue,
-  LotQcResponse,
   CreateLotsResponse,
   LotTrolleyRequest,
   UpdateLotRequest,
@@ -127,7 +126,10 @@ function isLot(value: unknown): value is LotResponse {
     ['id', 'style_id', 'style_number', 'lot_number', 'status'].every((key) =>
       text(row[key]),
     ) &&
-    (row.quantity === null || (integer(row.quantity) && row.quantity > 0)) &&
+    (row.quantity === null ||
+      (typeof row.quantity === 'number' &&
+        Number.isFinite(row.quantity) &&
+        row.quantity > 0)) &&
     nullableText(row.trolley_id) &&
     nullableText(row.trolley_code) &&
     (row.trolley_id === null) === (row.trolley_code === null) &&
@@ -191,6 +193,7 @@ export async function createLots(
     apiClient.post<unknown>(
       `styles/${encodeURIComponent(styleId)}/lots`,
       {
+        ...(body.allocation ? { allocation: body.allocation } : {}),
         ...(body.lotCount !== undefined ? { lotCount: body.lotCount } : {}),
         ...(body.quantity !== undefined ? { quantity: body.quantity } : {}),
       },
@@ -202,7 +205,7 @@ export async function createLots(
   const batch = data as Record<string, unknown>;
   if (
     !integer(batch.createdCount) ||
-    batch.createdCount !== (body.lotCount ?? 1) ||
+    (!body.allocation && batch.createdCount !== (body.lotCount ?? 1)) ||
     !Array.isArray(batch.items) ||
     batch.items.length !== batch.createdCount ||
     !batch.items.every(isLot) ||
@@ -212,10 +215,29 @@ export async function createLots(
     batch.items.some(
       (row) =>
         row.style_id.toLowerCase() !== styleId.toLowerCase() ||
-        row.quantity !== (body.quantity ?? null),
+        (!body.allocation && row.quantity !== (body.quantity ?? null)),
     )
   )
     return invalid();
+  if (body.allocation) {
+    const expected = allocationPreview({
+      quantityUnit: body.allocation.quantityUnit,
+      total: String(body.allocation.totalQuantity),
+      target: String(body.allocation.targetLotSize),
+      mode: body.allocation.mode,
+      quantities: (body.allocation.quantities ?? []).map(String),
+    });
+    if (
+      !expected.valid ||
+      batch.createdCount !== expected.quantities.length ||
+      batch.items.some(
+        (row, index) =>
+          row.quantity !== expected.quantities[index] ||
+          row.quantity_unit !== body.allocation!.quantityUnit,
+      )
+    )
+      return invalid();
+  }
   return { createdCount: batch.createdCount, items: batch.items };
 }
 export async function updateLot(
@@ -236,58 +258,6 @@ export async function updateLot(
   if (lot.quantity !== body.quantity) return invalid();
   return lot;
 }
-export async function getLotQc(
-  id: string,
-  signal?: AbortSignal,
-): Promise<LotQcResponse | null> {
-  let data: unknown;
-  try {
-    data = await request(() =>
-      apiClient.get<unknown>(
-        `lots/${encodeURIComponent(id)}/qc`,
-        options(signal),
-      ),
-    );
-  } catch (error: unknown) {
-    // The backend uses NOT_FOUND when queryForMap finds no inspection.
-    if (
-      error instanceof LotsError &&
-      error.failure.status === 404 &&
-      error.failure.code === 'NOT_FOUND'
-    )
-      return null;
-    throw error;
-  }
-  if (!data || typeof data !== 'object' || Array.isArray(data))
-    return invalid();
-  const row = data as Record<string, unknown>;
-  if (
-    !text(row.id) ||
-    !text(row.lot_id) ||
-    row.lot_id.toLowerCase() !== id.toLowerCase() ||
-    !['PASS', 'PARTIAL_REJECT', 'REJECT'].includes(String(row.outcome)) ||
-    !integer(row.inspected_quantity) ||
-    row.inspected_quantity <= 0 ||
-    !integer(row.good_quantity) ||
-    !integer(row.rejected_quantity) ||
-    row.good_quantity + row.rejected_quantity !== row.inspected_quantity ||
-    !(row.reason === null || typeof row.reason === 'string') ||
-    !nullableText(row.operator_id) ||
-    !(row.completed_at === null || date(row.completed_at))
-  )
-    return invalid();
-  return {
-    id: row.id,
-    lot_id: row.lot_id,
-    outcome: row.outcome as LotQcResponse['outcome'],
-    inspected_quantity: row.inspected_quantity,
-    good_quantity: row.good_quantity,
-    rejected_quantity: row.rejected_quantity,
-    reason: row.reason,
-    operator_id: row.operator_id as string | null,
-    completed_at: row.completed_at as string | null,
-  };
-}
 export async function cancelLot(
   id: string,
   body: CancelLotRequest,
@@ -305,61 +275,6 @@ export async function cancelLot(
   );
   if (value.status !== 'CANCELLED') return invalid();
   return { ...value, status: 'CANCELLED' };
-}
-function isJson(value: unknown, depth = 0): value is JsonValue {
-  if (depth > 32) return false;
-  if (value === null || typeof value === 'string' || typeof value === 'boolean')
-    return true;
-  if (typeof value === 'number') return Number.isFinite(value);
-  if (Array.isArray(value))
-    return value.every((item) => isJson(item, depth + 1));
-  return (
-    !!value &&
-    typeof value === 'object' &&
-    Object.values(value).every((item) => isJson(item, depth + 1))
-  );
-}
-function isEvent(value: unknown): value is LotTimelineEvent {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
-  const row = value as Record<string, unknown>;
-  return (
-    text(row.location_type) &&
-    nullableText(row.location_id) &&
-    nullableText(row.actor_id) &&
-    date(row.occurred_at) &&
-    isJson(row.detail)
-  );
-}
-export async function getLotTimeline(
-  id: string,
-  query: LotsQuery,
-  signal?: AbortSignal,
-): Promise<ApiPage<LotTimelineEvent>> {
-  const data = await request(() =>
-    apiClient.get<unknown>(`lots/${encodeURIComponent(id)}/timeline`, {
-      ...options(signal),
-      params: query,
-    }),
-  );
-  if (!data || typeof data !== 'object') return invalid();
-  const page = data as Record<string, unknown>;
-  // Timeline entries have no IDs and identical projected events are valid.
-  if (
-    !Array.isArray(page.items) ||
-    !page.items.every(isEvent) ||
-    page.page !== query.page ||
-    page.size !== query.size ||
-    !integer(page.totalElements) ||
-    page.items.length > query.size ||
-    page.totalElements < page.items.length
-  )
-    return invalid();
-  return {
-    items: page.items,
-    page: query.page,
-    size: query.size,
-    totalElements: page.totalElements,
-  };
 }
 export async function getLotStyleOptions(
   signal?: AbortSignal,
@@ -473,4 +388,80 @@ export async function unassignLotTrolley(
   );
   if (lot.trolley_id !== null) return invalid();
   return lot;
+}
+
+export async function getLotJourney(
+  id: string,
+  signal?: AbortSignal,
+): Promise<LotJourney> {
+  const value = await request(() =>
+    apiClient.get<unknown>(
+      `lots/${encodeURIComponent(id)}/journey`,
+      options(signal),
+    ),
+  );
+  if (!value || typeof value !== 'object' || Array.isArray(value))
+    return invalid();
+  const row = value as LotJourney;
+  if (
+    typeof row.qualityAvailable !== 'boolean' ||
+    !row.summary ||
+    row.summary.id !== id ||
+    !row.timing ||
+    !date(row.timing.asOf) ||
+    ![
+      'route',
+      'removedSteps',
+      'visits',
+      'events',
+      'groupLots',
+      'quality',
+    ].every((key) =>
+      Array.isArray((row as unknown as Record<string, unknown>)[key]),
+    ) ||
+    !row.events.every(
+      (event) =>
+        text(event.id) &&
+        text(event.type) &&
+        date(event.occurredAt) &&
+        typeof event.actor === 'string',
+    ) ||
+    !Object.values(row.timing.categories).every(
+      (seconds) =>
+        typeof seconds === 'number' && Number.isFinite(seconds) && seconds >= 0,
+    )
+  )
+    return invalid();
+  return row;
+}
+export async function findLots(
+  query: string,
+  signal?: AbortSignal,
+): Promise<LotLookupResult[]> {
+  const value = await request(() =>
+    apiClient.get<unknown>('lot-lookup', {
+      ...options(signal),
+      params: { query },
+    }),
+  );
+  const items =
+    value && typeof value === 'object' && 'items' in value
+      ? (value as { items: unknown }).items
+      : null;
+  if (
+    !Array.isArray(items) ||
+    !items.every(
+      (row) =>
+        row &&
+        typeof row === 'object' &&
+        text(row.resourceType) &&
+        text(row.resourceId) &&
+        text(row.code) &&
+        typeof row.active === 'boolean' &&
+        typeof row.occupied === 'boolean' &&
+        (row.lotId === null || text(row.lotId)),
+    )
+  )
+    return invalid();
+  return items as LotLookupResult[];
 }

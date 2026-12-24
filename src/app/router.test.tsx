@@ -7,7 +7,7 @@ import {
 import { storageUnitResponse, storageTags } from '../test/storages';
 import {
   lotResponse,
-  lotEvent,
+  lotJourneyResponse,
   lotStyleOption,
   lotBatchResponse,
 } from '../test/lots';
@@ -171,14 +171,14 @@ describe('application routing', () => {
       },
     });
     vi.mocked(apiClient.get).mockImplementation(async (url) => ({
-      status: url.endsWith('/qc') ? 404 : 200,
+      status: 200,
       data:
         url === 'ui/lookups'
           ? { styles: apiPage([lotStyleOption], undefined, 20) }
-          : url === 'lots' || url.endsWith('/timeline')
-            ? apiPage([], undefined, 10)
-            : url.endsWith('/qc')
-              ? { code: 'NOT_FOUND' }
+          : url.endsWith('/journey')
+            ? { ...lotJourneyResponse, qualityAvailable: false, quality: [] }
+            : url === 'lots'
+              ? apiPage([], undefined, 10)
               : lotResponse,
     }));
     vi.mocked(apiClient.post).mockResolvedValue({
@@ -199,16 +199,34 @@ describe('application routing', () => {
       screen.getByRole('option', { name: lotStyleOption.style_number }),
     );
     await user.type(
-      within(form).getByRole('spinbutton', { name: /Quantity/ }),
+      within(form).getByRole('spinbutton', { name: 'Total incoming quantity' }),
+      '200',
+    );
+    await user.clear(
+      within(form).getByRole('spinbutton', { name: 'Target lot size' }),
+    );
+    await user.type(
+      within(form).getByRole('spinbutton', { name: 'Target lot size' }),
       '200',
     );
     await user.click(within(form).getByRole('button', { name: 'Create Lots' }));
+    await waitFor(
+      () => expect(router.state.location.pathname).toBe('/lots/lot-id'),
+      { timeout: 5000 },
+    );
     expect(
       await screen.findByRole('heading', { name: 'LOT-001', level: 1 }),
     ).toBeVisible();
     expect(apiClient.post).toHaveBeenCalledWith(
       `styles/${lotStyleOption.id}/lots`,
-      { lotCount: 1, quantity: 200 },
+      {
+        allocation: {
+          quantityUnit: 'KG',
+          totalQuantity: 200,
+          targetLotSize: 200,
+          mode: 'FULL_REMAINDER',
+        },
+      },
       expect.anything(),
     );
   });
@@ -223,33 +241,31 @@ describe('application routing', () => {
     expect(apiClient.get).not.toHaveBeenCalled();
   });
 
-  it('keeps lot details and history available when QC access is denied', async () => {
+  it('keeps lot details and history available when the journey hides QC results', async () => {
     setAuthenticatedSession({ ...readSession()!, modules: ['lots'] });
     vi.mocked(apiClient.get).mockImplementation(async (url) => ({
-      status: url.endsWith('/qc') ? 403 : 200,
-      data: url.endsWith('/qc')
-        ? {
-            code: 'ACCESS_DENIED',
-            detail: 'QC results are outside the granted desktop modules',
-          }
-        : url.endsWith('/timeline')
-          ? apiPage([lotEvent], undefined, 10)
-          : lotResponse,
+      status: 200,
+      data: url.endsWith('/journey')
+        ? { ...lotJourneyResponse, qualityAvailable: false, quality: [] }
+        : lotResponse,
     }));
     await router.navigate('/lots/lot-id');
     renderWithProviders(<App />);
     expect(
       await screen.findByRole('heading', { level: 1, name: 'LOT-001' }),
     ).toBeVisible();
-    expect(await screen.findByText('PASS')).toBeVisible();
+    expect(
+      (await screen.findAllByText('Released To Production')).length,
+    ).toBeGreaterThan(0);
     await waitFor(() =>
       expect(
-        screen.queryByRole('region', { name: 'QC Results' }),
+        screen.queryByRole('heading', { name: 'Quality results' }),
       ).not.toBeInTheDocument(),
     );
-    expect(
-      screen.queryByText('QC results are outside the granted desktop modules'),
-    ).not.toBeInTheDocument();
+    expect(apiClient.get).not.toHaveBeenCalledWith(
+      'lots/lot-id/qc',
+      expect.anything(),
+    );
   });
 
   it('allows Lot Management with only the lots module grant and shows its navigation entry', async () => {

@@ -1,5 +1,4 @@
 import { useTranslation } from 'react-i18next';
-import type { JsonValue } from './types';
 export function canEditLotQuantity(status: string) {
   return !['DISPATCHED', 'COMPLETED', 'CANCELLED'].includes(status);
 }
@@ -39,29 +38,4 @@ export function useLotLabels() {
       return known ? t(`lots.locationValues.${known}`) : value;
     },
   };
-}
-export function timelineNote(detail: JsonValue): string | undefined {
-  let value = detail;
-  // Current JDBC JSONB values may arrive as a JSON string or PGobject.
-  if (
-    value &&
-    typeof value === 'object' &&
-    !Array.isArray(value) &&
-    value.type === 'jsonb' &&
-    typeof value.value === 'string'
-  )
-    value = value.value;
-  if (typeof value === 'string') {
-    const raw = value;
-    try {
-      value = JSON.parse(value) as JsonValue;
-    } catch {
-      return raw;
-    }
-  }
-  if (!value || typeof value !== 'object' || Array.isArray(value))
-    return undefined;
-  for (const key of ['qcOutcome', 'reason', 'message'])
-    if (typeof value[key] === 'string' && value[key].trim()) return value[key];
-  return undefined;
 }

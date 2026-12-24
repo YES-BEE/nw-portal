@@ -1,9 +1,10 @@
-﻿import { useEffect, useRef, useState } from 'react';
+import { LotAllocationCalculator } from './LotAllocationCalculator';
+import { allocationPreview, emptyAllocation } from './lotAllocation';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Box,
   Button,
-  InputAdornment,
   MenuItem,
   Paper,
   Stack,
@@ -30,8 +31,12 @@ export function LotForm({
   const [styleId, setStyleId] = useState(
     styles.some((style) => style.id === initialStyleId) ? initialStyleId! : '',
   );
-  const [lotCount, setLotCount] = useState('1');
-  const [quantity, setQuantity] = useState('');
+  const [allocation, setAllocation] = useState(() =>
+    emptyAllocation(
+      styles.find((style) => style.id === initialStyleId)?.quantity_unit ?? '',
+    ),
+  );
+  const preview = allocationPreview(allocation);
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState<LotsFailure | null>(null);
@@ -41,22 +46,10 @@ export function LotForm({
     container.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
     return () => pending.current?.abort();
   }, []);
-  const quantityValue = Number(quantity);
-  const validQuantity =
-    !quantity.trim() ||
-    (Number.isSafeInteger(quantityValue) &&
-      quantityValue > 0 &&
-      quantityValue <= 2147483647);
-  const countValue = Number(lotCount);
-  const validCount =
-    !!lotCount.trim() &&
-    Number.isInteger(countValue) &&
-    countValue >= 1 &&
-    countValue <= 1000;
   async function save() {
     if (pending.current) return;
     setSubmitted(true);
-    if (!validCount || !styleId || !validQuantity) return;
+    if (!styleId || !preview.valid || !preview.request) return;
     const controller = new AbortController();
     pending.current = controller;
     setSaving(true);
@@ -65,8 +58,7 @@ export function LotForm({
       const lot = await createLots(
         styleId,
         {
-          lotCount: countValue,
-          ...(quantity.trim() ? { quantity: quantityValue } : {}),
+          allocation: preview.request,
         },
         controller.signal,
       );
@@ -104,7 +96,8 @@ export function LotForm({
         color="text.secondary"
         sx={{ mb: 2 }}
       >
-        {t('lots.formDescription')}
+        Allocate incoming quantity into lots. Lot numbers are assigned
+        automatically; the allocation must match the incoming total.
       </Typography>
       <Box
         sx={{
@@ -129,6 +122,12 @@ export function LotForm({
           }
           onChange={(event) => {
             setStyleId(event.target.value);
+            setAllocation(
+              emptyAllocation(
+                styles.find((style) => style.id === event.target.value)
+                  ?.quantity_unit ?? '',
+              ),
+            );
             setFailure(null);
           }}
         >
@@ -139,52 +138,22 @@ export function LotForm({
             </MenuItem>
           ))}
         </TextField>
-        <TextField
-          required
-          type="number"
-          label={t('lots.count')}
-          placeholder={t('lots.countPlaceholder')}
-          value={lotCount}
-          disabled={saving}
-          error={!!failure?.fieldErrors?.lotCount || (submitted && !validCount)}
-          helperText={
-            failure?.fieldErrors?.lotCount ||
-            (submitted && !validCount ? t('lots.countInvalid') : undefined)
-          }
-          slotProps={{ htmlInput: { min: 1, max: 1000, step: 1 } }}
-          onChange={(event) => {
-            setLotCount(event.target.value);
-            setFailure(null);
-          }}
-        />
-        <TextField
-          autoFocus
-          type="number"
-          label={t('lots.quantityPerLot')}
-          placeholder={t('lots.quantityPlaceholder')}
-          value={quantity}
-          disabled={saving}
-          error={
-            !!failure?.fieldErrors?.quantity || (submitted && !validQuantity)
-          }
-          helperText={
-            failure?.fieldErrors?.quantity ||
-            (submitted && !validQuantity
-              ? t('lots.quantityRequired')
-              : t('lots.quantityOptional'))
-          }
-          slotProps={{
-            input: {
-              endAdornment: <InputAdornment position="end">Kg</InputAdornment>,
-            },
-            htmlInput: { min: 1, max: 2147483647, step: 1 },
-          }}
-          onChange={(event) => {
-            setQuantity(event.target.value);
-            setFailure(null);
-          }}
-        />
       </Box>
+      <LotAllocationCalculator
+        key={styleId}
+        value={allocation}
+        onChange={setAllocation}
+        disabled={saving || !styleId}
+        lockedUnit={
+          !!styles.find((style) => style.id === styleId)?.quantity_unit
+        }
+      />
+      {submitted && !preview.valid && (
+        <Typography role="alert" color="error">
+          Enter a valid allocation whose lot quantities equal the incoming
+          total.
+        </Typography>
+      )}
       {failure && (
         <Box sx={{ mt: 2 }}>
           <LotFailureAlert failure={failure} onReload={onReload} />

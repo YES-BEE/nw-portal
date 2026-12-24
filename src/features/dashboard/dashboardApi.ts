@@ -1,3 +1,4 @@
+import { minorQuantity } from '../lots/lotAllocation';
 import axios, { type AxiosResponse } from 'axios';
 import { apiClient } from '../../api/client';
 import {
@@ -297,7 +298,13 @@ function isDashboardLot(value: unknown): value is DashboardLot {
     count(row.completed_processes) &&
     count(row.total_processes) &&
     row.completed_processes <= row.total_processes &&
-    (row.quantity === null || (count(row.quantity) && row.quantity > 0)) &&
+    (row.quantity === null ||
+      (typeof row.quantity === 'number' &&
+        Number.isFinite(row.quantity) &&
+        row.quantity > 0 &&
+        (row.quantity_unit === 'KG'
+          ? minorQuantity(String(row.quantity), 'KG') !== null
+          : Number.isSafeInteger(row.quantity)))) &&
     (row.current_route_sequence === null ||
       count(row.current_route_sequence)) &&
     [

@@ -40,7 +40,9 @@ export function LotQuantityDialog({
   const number = Number(quantity);
   const validQuantity =
     !!quantity.trim() &&
-    Number.isInteger(number) &&
+    (lot.quantity_unit === 'KG'
+      ? /^\d+(?:\.\d{1,2})?$/.test(quantity.trim())
+      : Number.isInteger(number)) &&
     number > 0 &&
     number <= 2147483647;
   const validReason = !!reason.trim() && reason.length <= 500;
@@ -105,14 +107,26 @@ export function LotQuantityDialog({
             helperText={
               failure?.fieldErrors?.quantity ||
               (submitted && !validQuantity
-                ? t('lots.quantityRequired')
+                ? lot.quantity_unit === 'KG'
+                  ? 'Enter a positive kg quantity with at most two decimals.'
+                  : t('lots.quantityRequired')
                 : undefined)
             }
             slotProps={{
-              htmlInput: { min: 1, max: 2147483647, step: 1 },
+              htmlInput: {
+                min: lot.quantity_unit === 'KG' ? 0.01 : 1,
+                max: 2147483647,
+                step: lot.quantity_unit === 'KG' ? 0.01 : 1,
+              },
               input: {
                 endAdornment: (
-                  <InputAdornment position="end">Kg</InputAdornment>
+                  <InputAdornment position="end">
+                    {lot.quantity_unit === 'KG'
+                      ? 'kg'
+                      : lot.quantity_unit === 'PIECES'
+                        ? 'pieces'
+                        : 'unit not recorded'}
+                  </InputAdornment>
                 ),
               },
             }}

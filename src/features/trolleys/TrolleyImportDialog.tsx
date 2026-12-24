@@ -20,6 +20,9 @@ import {
   Typography,
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import UploadFileOutlinedIcon from '@mui/icons-material/UploadFileOutlined';
+import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
+import AttachFileOutlinedIcon from '@mui/icons-material/AttachFileOutlined';
 import en from '../../i18n/locales/en.json';
 import { useSession } from '../auth/useSession';
 import {
@@ -167,6 +170,32 @@ export function TrolleyImportDialog({
     return () => controller.abort();
   }, [resumeId, file, batch]);
 
+  function close() {
+    if (working) return;
+    if (
+      failure ||
+      rowFailure ||
+      batch?.errorRows ||
+      (batch && ['NEEDS_CORRECTION', 'FAILED', 'EXPIRED'].includes(batch.state))
+    ) {
+      if (storageKey) {
+        try {
+          sessionStorage.removeItem(storageKey);
+        } catch {
+          /* Local form state still resets when storage is unavailable. */
+        }
+      }
+      setResumeId('');
+      setFile(null);
+      setBatch(null);
+      setRowState(null);
+      setPage(0);
+      setFailure(null);
+      setProgress(0);
+    }
+    onClose();
+  }
+
   function selectFile(selected: File | null) {
     if (working || busy) return;
     setResumeId('');
@@ -268,36 +297,157 @@ export function TrolleyImportDialog({
     <Dialog
       open
       fullWidth
-      maxWidth="lg"
-      onClose={working ? undefined : onClose}
+      maxWidth={batch?.errorRows ? 'md' : 'sm'}
+      slotProps={{
+        paper: {
+          sx: {
+            borderRadius: 2,
+            maxHeight: 'calc(100dvh - 32px)',
+            m: 2,
+            width: 'calc(100% - 32px)',
+            '& .MuiButton-root': {
+              minHeight: 32,
+              py: 0.5,
+              px: 1.5,
+              fontSize: 12,
+            },
+            '& .MuiAlert-root': { py: 0.75, px: 1.25, borderRadius: 1 },
+            '& .MuiAlert-message': { fontSize: 12 },
+          },
+        },
+      }}
+      onClose={working ? undefined : close}
       aria-labelledby="trolley-import-title"
     >
-      <DialogTitle id="trolley-import-title">{text('title')}</DialogTitle>
-      <DialogContent dividers>
-        <Stack spacing={2}>
-          {failure && <Alert severity="error">{failure}</Alert>}
-          <Button disabled={downloading} onClick={() => void download(false)}>
-            {text('template')}
-          </Button>
-          <Box component="label" sx={{ display: 'block' }}>
-            <Typography component="span">{text('file')}</Typography>{' '}
-            <Box
-              component="input"
-              aria-label={text('file')}
-              type="file"
-              accept=".xlsx"
-              disabled={working || busy}
-              onChange={(e) => selectFile(e.target.files?.[0] || null)}
-            />
-          </Box>
-          <Typography variant="caption">{text('limits')}</Typography>
-          <Button
-            variant="outlined"
-            disabled={!file || working || busy || !!checkImportFile(file)}
-            onClick={() => void upload()}
+      <DialogTitle id="trolley-import-title" sx={{ m: 0, p: 2 }}>
+        <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
+          <Box
+            sx={{
+              display: 'grid',
+              placeItems: 'center',
+              width: 32,
+              height: 32,
+              borderRadius: 1,
+              bgcolor: '#edf3ff',
+              color: '#163d77',
+            }}
           >
-            {text('upload')}
-          </Button>
+            <UploadFileOutlinedIcon sx={{ fontSize: 19 }} />
+          </Box>
+          <Typography
+            component="span"
+            sx={{ fontSize: 16, fontWeight: 700, color: '#091832' }}
+          >
+            {text('title')}
+          </Typography>
+        </Stack>
+      </DialogTitle>
+      <DialogContent dividers sx={{ p: 2 }}>
+        <Stack spacing={1.5}>
+          {failure && <Alert severity="error">{failure}</Alert>}
+          <Box
+            sx={{
+              p: 1.5,
+              border: '1px solid',
+              borderColor: 'divider',
+              borderRadius: 1.5,
+              bgcolor: '#f8fafc',
+            }}
+          >
+            <Stack
+              direction="row"
+              sx={{
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: 1,
+                mb: 1,
+              }}
+            >
+              <Typography sx={{ fontSize: 12, fontWeight: 700 }}>
+                {text('file')}
+              </Typography>
+              <Button
+                size="small"
+                startIcon={<FileDownloadOutlinedIcon sx={{ fontSize: 16 }} />}
+                disabled={downloading}
+                onClick={() => void download(false)}
+                sx={{ fontSize: 11, minHeight: 28, px: 0.5 }}
+              >
+                {text('template')}
+              </Button>
+            </Stack>
+            <Stack
+              direction={{ xs: 'column', sm: 'row' }}
+              spacing={1}
+              sx={{ alignItems: { xs: 'stretch', sm: 'center' } }}
+            >
+              <Button
+                component="label"
+                variant="contained"
+                disabled={working || busy}
+                startIcon={<AttachFileOutlinedIcon sx={{ fontSize: 16 }} />}
+                sx={{ flexShrink: 0 }}
+              >
+                {text('chooseFile')}
+                <Box
+                  component="input"
+                  aria-label={text('file')}
+                  type="file"
+                  accept=".xlsx"
+                  disabled={working || busy}
+                  onChange={(e) => selectFile(e.target.files?.[0] || null)}
+                  sx={{
+                    position: 'absolute',
+                    width: 1,
+                    height: 1,
+                    p: 0,
+                    overflow: 'hidden',
+                    clipPath: 'inset(50%)',
+                    whiteSpace: 'nowrap',
+                  }}
+                />
+              </Button>
+              <Typography
+                variant="body2"
+                title={file?.name || batch?.filename || ''}
+                noWrap
+                sx={{
+                  flex: 1,
+                  minWidth: 0,
+                  color: file || batch ? 'text.primary' : 'text.secondary',
+                  fontSize: 12,
+                }}
+              >
+                {file?.name || batch?.filename || text('noFile')}
+              </Typography>
+            </Stack>
+            <Stack
+              direction={{ xs: 'column', sm: 'row' }}
+              spacing={1}
+              sx={{
+                mt: 1.25,
+                justifyContent: 'space-between',
+                alignItems: { xs: 'stretch', sm: 'center' },
+              }}
+            >
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                sx={{ fontSize: 11 }}
+              >
+                {text('limits')}
+              </Typography>
+              <Button
+                variant="contained"
+                disabled={!file || working || busy || !!checkImportFile(file)}
+                onClick={() => void upload()}
+                startIcon={<UploadFileOutlinedIcon sx={{ fontSize: 17 }} />}
+                sx={{ flexShrink: 0 }}
+              >
+                {text('upload')}
+              </Button>
+            </Stack>
+          </Box>
           {working && !batch && (
             <Box role="status">
               <Typography>
@@ -308,7 +458,6 @@ export function TrolleyImportDialog({
           )}
           {batch && (
             <>
-              <Typography variant="body2">{batch.filename}</Typography>
               {batch.message && (
                 <Alert
                   severity={batch.state === 'COMMITTED' ? 'info' : 'warning'}
@@ -345,6 +494,11 @@ export function TrolleyImportDialog({
                           {text('notSaved')}
                         </Alert>
                         <Button
+                          size="small"
+                          startIcon={
+                            <FileDownloadOutlinedIcon fontSize="small" />
+                          }
+                          sx={{ alignSelf: 'flex-start' }}
                           disabled={downloading}
                           onClick={() => void download(true)}
                         >
@@ -361,12 +515,33 @@ export function TrolleyImportDialog({
                         )}
                         {rows && (
                           <>
-                            <TableContainer>
+                            <TableContainer
+                              sx={{
+                                maxHeight: 280,
+                                border: '1px solid',
+                                borderColor: 'divider',
+                                borderRadius: 1,
+                                '& .MuiTableCell-root': {
+                                  py: 0.75,
+                                  px: 1,
+                                  fontSize: 12,
+                                  verticalAlign: 'top',
+                                },
+                              }}
+                            >
                               <Table
+                                stickyHeader
                                 size="small"
                                 aria-label={text('rowsLabel')}
                               >
-                                <TableHead>
+                                <TableHead
+                                  sx={{
+                                    '& .MuiTableCell-root': {
+                                      bgcolor: '#f1f5fa',
+                                      fontWeight: 700,
+                                    },
+                                  }}
+                                >
                                   <TableRow>
                                     {(
                                       [
@@ -393,7 +568,7 @@ export function TrolleyImportDialog({
                                       <TableCell>
                                         {row.issues.length
                                           ? row.issues.map((issue, i) => (
-                                              <Box key={i} sx={{ mb: 1 }}>
+                                              <Box key={i} sx={{ mb: 0.75 }}>
                                                 <Typography
                                                   variant="body2"
                                                   color="error"
@@ -473,8 +648,16 @@ export function TrolleyImportDialog({
           )}
         </Stack>
       </DialogContent>
-      <DialogActions>
-        <Button disabled={working} onClick={onClose}>
+      <DialogActions
+        sx={{
+          p: 1.5,
+          gap: 0.75,
+          bgcolor: '#f8fafc',
+          borderTop: '1px solid',
+          borderColor: 'divider',
+        }}
+      >
+        <Button variant="outlined" disabled={working} onClick={close}>
           {text('close')}
         </Button>
         {batch && batch.state !== 'COMMITTED' && (

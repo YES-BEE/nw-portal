@@ -1,3 +1,4 @@
+import { formatQuantity } from '../lots/lotAllocation';
 import { useEffect, useRef, useState } from 'react';
 import {
   Alert,
@@ -105,25 +106,42 @@ export function StationTvView({
     !!overview &&
     stationQueues.every((queue) => !!display.queues[queue]) &&
     !stale;
+  const quantityMetric = (
+    key:
+      | 'targetQuantity'
+      | 'completedQuantity'
+      | 'skippedQuantity'
+      | 'pendingQuantity',
+  ) =>
+    overview?.summary.quantityTotals?.length
+      ? overview.summary.quantityTotals
+          .map((row) =>
+            formatQuantity(
+              row[key],
+              row.quantityUnit as 'KG' | 'PIECES' | null,
+            ),
+          )
+          .join(' / ')
+      : overview?.summary[key];
   const metrics = [
     {
       label: 'Target quantity',
-      value: overview?.summary.targetQuantity,
+      value: quantityMetric('targetQuantity'),
       Icon: Inventory2OutlinedIcon,
     },
     {
       label: 'Completed quantity',
-      value: overview?.summary.completedQuantity,
+      value: quantityMetric('completedQuantity'),
       Icon: TaskAltOutlinedIcon,
     },
     {
       label: 'Skipped quantity',
-      value: overview?.summary.skippedQuantity,
+      value: quantityMetric('skippedQuantity'),
       Icon: SkipNextOutlinedIcon,
     },
     {
       label: 'Pending quantity',
-      value: overview?.summary.pendingQuantity,
+      value: quantityMetric('pendingQuantity'),
       Icon: PendingActionsOutlinedIcon,
     },
     {

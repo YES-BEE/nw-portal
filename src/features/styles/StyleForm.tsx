@@ -1,4 +1,10 @@
-﻿import { useEffect, useRef, useState } from 'react';
+import { LotAllocationCalculator } from '../lots/LotAllocationCalculator';
+import {
+  allocationPreview,
+  emptyAllocation,
+  savedAllocation,
+} from '../lots/lotAllocation';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { createUuid } from '../../utils/createUuid';
 import {
@@ -54,6 +60,9 @@ export function StyleForm({
   const [reason, setReason] = useState('');
   const [quantity, setQuantity] = useState('');
   const [lotCount, setLotCount] = useState('0');
+  const [allocation, setAllocation] = useState(() => emptyAllocation());
+  const preview = allocationPreview(allocation);
+  const hasAllocation = !!allocation.total.trim();
   const [scope, setScope] = useState<RevisionScope>('unstarted');
   const [steps, setSteps] = useState<ProcessStep[]>([]);
   const [options, setOptions] = useState<StyleProcessOption[]>([]);
@@ -80,6 +89,11 @@ export function StyleForm({
         setNumber(record?.style_number || '');
         setDescription(record?.description || '');
         setLotCount(String(record?.lot_count ?? 0));
+        setAllocation(
+          record
+            ? savedAllocation(record.lot_allocation, record.quantity_unit ?? '')
+            : emptyAllocation(),
+        );
         setQuantity(
           record?.status === 'DRAFT' && record.lot_quantity != null
             ? String(record.lot_quantity)
@@ -113,7 +127,10 @@ export function StyleForm({
   const quantityValue = Number(quantity);
   const validQuantity =
     !quantity.trim() ||
-    (Number.isSafeInteger(quantityValue) &&
+    (Number.isFinite(quantityValue) &&
+      (source?.quantity_unit === 'KG'
+        ? Number.isInteger(Math.round(quantityValue * 10000) / 100)
+        : Number.isInteger(quantityValue)) &&
       quantityValue > 0 &&
       quantityValue <= 2147483647);
   const countValue = Number(lotCount);
@@ -128,7 +145,11 @@ export function StyleForm({
       !steps.length ||
       invalidSteps.some(Boolean) ||
       (revisionEdit && (!reason.trim() || !validQuantity)) ||
-      ((!styleId || draftEdit) && (!validPlanCount || !validQuantity))
+      ((!styleId || draftEdit) &&
+        (!validPlanCount ||
+          !validQuantity ||
+          (hasAllocation && !preview.valid) ||
+          (!styleId && !allocation.quantityUnit)))
     )
       return;
     const controller = new AbortController();
@@ -142,8 +163,18 @@ export function StyleForm({
           {
             description: description.trim(),
             processIds: selected,
-            lotCount: countValue,
-            quantity: quantity.trim() ? quantityValue : null,
+            lotCount: hasAllocation ? preview.quantities.length : countValue,
+            quantity: hasAllocation
+              ? null
+              : quantity.trim()
+                ? quantityValue
+                : null,
+            ...(allocation.quantityUnit
+              ? { quantityUnit: allocation.quantityUnit }
+              : {}),
+            ...(hasAllocation && preview.request
+              ? { allocation: preview.request }
+              : {}),
           },
           controller.signal,
         );
@@ -167,8 +198,16 @@ export function StyleForm({
             styleNumber: number.trim(),
             description: description.trim(),
             processIds: selected,
-            lotCount: countValue,
-            ...(quantity.trim() ? { quantity: quantityValue } : {}),
+            lotCount: hasAllocation ? preview.quantities.length : countValue,
+            ...(allocation.quantityUnit
+              ? { quantityUnit: allocation.quantityUnit }
+              : {}),
+            ...(hasAllocation && preview.request
+              ? { allocation: preview.request }
+              : {}),
+            ...(!hasAllocation && quantity.trim()
+              ? { quantity: quantityValue }
+              : {}),
           },
           controller.signal,
         );
@@ -281,63 +320,30 @@ export function StyleForm({
           </Box>
 
           {(!styleId || draftEdit) && (
-            <Box
-              sx={{
-                display: 'grid',
-                gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' },
-                gap: 2.5,
-                mb: 3,
-              }}
-            >
-              <TextField
-                type="number"
-                label={t('styles.plannedLots')}
-                placeholder={t('styles.plannedLotsPlaceholder')}
-                value={lotCount}
-                error={
-                  !!failure?.fieldErrors?.lotCount ||
-                  (submitted && !validPlanCount)
-                }
-                helperText={
-                  failure?.fieldErrors?.lotCount ||
-                  (submitted && !validPlanCount
-                    ? t('styles.plannedLotsInvalid')
-                    : t('styles.plannedLotsHint'))
-                }
-                slotProps={{ htmlInput: { min: 0, max: 1000, step: 1 } }}
-                onChange={(event) => setLotCount(event.target.value)}
+            <>
+              <LotAllocationCalculator
+                value={allocation}
+                onChange={setAllocation}
+                optional
+                lockedUnit={!!source?.quantity_unit}
+                disabled={saving}
               />
-              <TextField
-                type="number"
-                label={t('lots.quantityPerLot')}
-                placeholder={t('lots.quantityPlaceholder')}
-                value={quantity}
-                error={
-                  !!failure?.fieldErrors?.quantity ||
-                  (submitted && !validQuantity)
-                }
-                helperText={
-                  failure?.fieldErrors?.quantity ||
-                  (submitted && !validQuantity
-                    ? t('lots.quantityRequired')
-                    : t('lots.quantityOptional'))
-                }
-                slotProps={{
-                  input: {
-                    endAdornment: (
-                      <InputAdornment position="end">Kg</InputAdornment>
-                    ),
-                  },
-                  htmlInput: { min: 1, max: 2147483647, step: 1 },
-                }}
-                onChange={(event) => setQuantity(event.target.value)}
-              />
-            </Box>
-          )}
-          {failure?.fieldErrors?.processIds && (
-            <Alert severity="error" sx={{ mb: 2 }}>
-              {failure.fieldErrors.processIds}
-            </Alert>
+              {source && !source.lot_allocation && source.lot_count > 0 && (
+                <Alert severity="info" sx={{ mb: 2 }}>
+                  Existing plan: {source.lot_count} lots ×{' '}
+                  {source.lot_quantity ?? 'quantity not recorded'}. Enter an
+                  incoming quantity to replace this plan.
+                </Alert>
+              )}
+              {submitted &&
+                ((hasAllocation && !preview.valid) ||
+                  (!styleId && !allocation.quantityUnit)) && (
+                  <Alert severity="error">
+                    Choose a unit and a valid allocation, or clear incoming
+                    quantity to save without lots.
+                  </Alert>
+                )}
+            </>
           )}
           <ProcessSequenceEditor
             steps={steps}
@@ -389,10 +395,20 @@ export function StyleForm({
                 slotProps={{
                   input: {
                     endAdornment: (
-                      <InputAdornment position="end">Kg</InputAdornment>
+                      <InputAdornment position="end">
+                        {source?.quantity_unit === 'KG'
+                          ? 'kg'
+                          : source?.quantity_unit === 'PIECES'
+                            ? 'pieces'
+                            : 'unit not recorded'}
+                      </InputAdornment>
                     ),
                   },
-                  htmlInput: { min: 1, max: 2147483647, step: 1 },
+                  htmlInput: {
+                    min: source?.quantity_unit === 'KG' ? 0.01 : 1,
+                    max: 2147483647,
+                    step: source?.quantity_unit === 'KG' ? 0.01 : 1,
+                  },
                 }}
                 onChange={(event) => {
                   setQuantity(event.target.value);

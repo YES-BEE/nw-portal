@@ -95,7 +95,7 @@ it('creates a backend style and navigates to the returned UUID', async () => {
   const { user } = setup();
   await user.click(screen.getByRole('button', { name: 'Create Style' }));
   await user.type(
-    await screen.findByRole('textbox', { name: /Style Number/ }),
+    await screen.findByRole('textbox', { name: /Style Name/ }),
     'STY-1001',
   );
   await dragProcessToEnd(user, 'Washing');
@@ -247,7 +247,7 @@ it('opens a draft for process editing and fetches a fresh route', async () => {
     await screen.findByRole('button', { name: 'Edit STY-1001' }),
   );
   expect(
-    await screen.findByRole('textbox', { name: /Style Number/ }),
+    await screen.findByRole('textbox', { name: /Style Name/ }),
   ).toBeVisible();
   expect(
     screen.queryByRole('textbox', { name: /Reason for change/ }),

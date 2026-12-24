@@ -179,6 +179,7 @@ it.each([0, 24])(
               ...styleResponse,
               lot_count: 5,
               lot_quantity: 100,
+              quantity_unit: 'KG',
               total_quantity: total,
             },
           })

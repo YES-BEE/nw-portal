@@ -420,3 +420,44 @@ describe('persistent desktop navigation', () => {
     ).toBeVisible();
   });
 });
+
+it('shows header lot quick search only with Lot Management access', async () => {
+  signIn('style.configurator');
+  const session = readSession()!;
+  setAuthenticatedSession({
+    ...session,
+    modules: ['newstyle', 'lots'],
+    profile: {
+      ...session.profile!,
+      modules: [
+        { key: 'newstyle', name: 'New Style', built_in: true },
+        { key: 'lots', name: 'Lot Management', built_in: true },
+      ],
+    },
+  });
+  const view = renderWithProviders(
+    <MemoryRouter>
+      <ConfigurationLayout />
+    </MemoryRouter>,
+  );
+  expect(
+    await screen.findByRole('combobox', { name: 'Find a Lot' }),
+  ).toBeVisible();
+  view.unmount();
+  setAuthenticatedSession({
+    ...session,
+    modules: ['newstyle'],
+    profile: {
+      ...session.profile!,
+      modules: [{ key: 'newstyle', name: 'New Style', built_in: true }],
+    },
+  });
+  renderWithProviders(
+    <MemoryRouter>
+      <ConfigurationLayout />
+    </MemoryRouter>,
+  );
+  expect(
+    screen.queryByRole('combobox', { name: 'Find a Lot' }),
+  ).not.toBeInTheDocument();
+});

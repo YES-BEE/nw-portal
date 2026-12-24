@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Alert, Button, CircularProgress, Stack } from '@mui/material';
@@ -11,12 +11,13 @@ import { formatDateTime } from '../../utils/formatDateTime';
 import { getLot, lotsFailure } from './lotsApi';
 import { LotFailureAlert } from './LotFailureAlert';
 import { LotCancelDialog } from './LotCancelDialog';
-import { LotTimeline } from './LotTimeline';
-import { LotQcResults } from './LotQcResults';
+import { LotJourneyPanel } from './LotJourneyPanel';
+import { formatQuantity } from './lotAllocation';
 import { LotTrolleyDialog } from './LotTrolleyDialog';
 import { LotQuantityDialog } from './LotQuantityDialog';
 import { canMapLotTrolley, canEditLotQuantity } from './lotDisplay';
 import { useLotLabels } from './lotDisplay';
+import { codeLabel } from './lotDetailLabels';
 import type { LotResponse, LotsFailure } from './types';
 type State =
   | { status: 'loading' }
@@ -102,10 +103,7 @@ function LotDetails({ lotId }: { lotId?: string }) {
               { label: t('lots.style'), value: lot.style_number },
               {
                 label: t('lots.quantity'),
-                value:
-                  lot.quantity === null
-                    ? t('lots.quantityUnset')
-                    : String(lot.quantity),
+                value: formatQuantity(lot.quantity, lot.quantity_unit),
               },
               {
                 label: t('trolleys.code'),
@@ -113,7 +111,7 @@ function LotDetails({ lotId }: { lotId?: string }) {
               },
               {
                 label: t('lots.status'),
-                value: labels.statusLabel(lot.status),
+                value: codeLabel(labels.statusLabel(lot.status)),
               },
               {
                 label: t('lots.location'),
@@ -171,8 +169,7 @@ function LotDetails({ lotId }: { lotId?: string }) {
               </Button>
             </Stack>
           )}
-          <LotQcResults key={`qc-${attempt}`} lotId={lot.id} />
-          <LotTimeline key={attempt} lotId={lot.id} />
+          <LotJourneyPanel key={attempt} lotId={lot.id} />
           {mapping && (
             <LotTrolleyDialog
               lot={lot}

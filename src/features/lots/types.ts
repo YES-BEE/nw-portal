@@ -1,3 +1,4 @@
+import type { AllocationRequest, QuantityUnit } from './lotAllocation';
 import type { ApiPage, ListQuery } from '../../api/collections';
 // ProductionController.LOT_SELECT, shared by list, detail, create, update and cancel.
 export interface LotResponse {
@@ -6,6 +7,10 @@ export interface LotResponse {
   style_number: string;
   lot_number: string;
   quantity: number | null;
+  quantity_unit?: QuantityUnit | null;
+  original_quantity?: number | null;
+  group_id?: string | null;
+  group_reference?: string | null;
   status: string;
   current_route_sequence: number | null;
   current_location_type: string | null;
@@ -18,6 +23,7 @@ export interface LotResponse {
   trolley_code: string | null;
 }
 export interface CreateLotsRequest {
+  allocation?: AllocationRequest;
   lotCount?: number | null;
   quantity?: number | null;
 }
@@ -38,29 +44,8 @@ export interface UpdateLotRequest {
 export interface CancelLotResponse extends LotResponse {
   status: 'CANCELLED';
 }
-// QcController.GET /lots/{id}/qc projection.
-export interface LotQcResponse {
-  id: string;
-  lot_id: string;
-  outcome: 'PASS' | 'PARTIAL_REJECT' | 'REJECT';
-  inspected_quantity: number;
-  good_quantity: number;
-  rejected_quantity: number;
-  reason: string | null;
-  operator_id: string | null;
-  completed_at: string | null;
-}
-export type JsonValue =
-  string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
-// The timeline projection deliberately does not include an event ID.
-export interface LotTimelineEvent {
-  location_type: string;
-  location_id: string | null;
-  actor_id: string | null;
-  occurred_at: string;
-  detail: JsonValue;
-}
 export interface LotStyleOption {
+  quantity_unit?: QuantityUnit | null;
   id: string;
   style_number: string;
   description: string | null;
