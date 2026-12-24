@@ -484,7 +484,14 @@ describe('application routing', () => {
         }),
       ).toBeVisible();
       await screen.findByText('No roles found.');
-      expect(apiClient.get).toHaveBeenCalledTimes(1);
+      await waitFor(() =>
+        expect(
+          vi
+            .mocked(apiClient.get)
+            .mock.calls.map(([url]) => url)
+            .sort(),
+        ).toEqual(['access-roles', 'modules']),
+      );
     },
   );
 
