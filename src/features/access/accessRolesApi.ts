@@ -12,6 +12,7 @@ import type {
   AccessRoleResponse,
   DeleteAccessRoleResponse,
   ModuleResponse,
+  UserHistoryEvent,
   ModulesResponse,
   AccessRoleOptionResponse,
   AccessRoleOptionsResponse,
@@ -20,10 +21,20 @@ import type {
   SaveAccessRoleRequest,
 } from './types';
 
+function validWorkflow(value: unknown) {
+  return (
+    value === undefined ||
+    value === null ||
+    value === 'PROCESS_EXECUTION' ||
+    value === 'PREPARATION_DISPATCH'
+  );
+}
+
 function isRole(value: unknown): value is AccessRoleResponse {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const role = value as Record<string, unknown>;
   return (
+    validWorkflow(role.pad_workflow) &&
     typeof role.code === 'string' &&
     !!role.code.trim() &&
     typeof role.name === 'string' &&
@@ -76,6 +87,9 @@ export async function getAccessRoleOptions(
       return false;
     const option = value as Record<string, unknown>;
     return (
+      validWorkflow(option.pad_workflow) &&
+      (option.pad_access === undefined ||
+        typeof option.pad_access === 'boolean') &&
       typeof option.code === 'string' &&
       !!option.code.trim() &&
       typeof option.name === 'string' &&
@@ -112,7 +126,9 @@ export async function getModules(
       typeof module.name === 'string' &&
       !!module.name.trim() &&
       typeof module.built_in === 'boolean' &&
-      typeof module.active === 'boolean'
+      typeof module.active === 'boolean' &&
+      (module.description === undefined ||
+        typeof module.description === 'string')
     );
   };
   return collectApiItems(
@@ -145,6 +161,9 @@ export async function saveAccessRole(
           modules: body.modules,
           pcAccess: body.pcAccess,
           padAccess: body.padAccess,
+          ...(body.padWorkflow !== undefined
+            ? { padWorkflow: body.padWorkflow }
+            : {}),
         },
         { signal, timeout: 10000, validateStatus: () => true },
       ),
@@ -191,6 +210,9 @@ export async function createAccessRole(
           modules: body.modules,
           pcAccess: body.pcAccess,
           padAccess: body.padAccess,
+          ...(body.padWorkflow !== undefined
+            ? { padWorkflow: body.padWorkflow }
+            : {}),
         },
         { signal, timeout: 10000, validateStatus: () => true },
       ),
@@ -202,7 +224,7 @@ export async function createAccessRole(
 }
 
 export async function getAccessRolesPage(
-  query: ListQuery,
+  query: ListQuery & { includeInactive?: boolean },
   signal?: AbortSignal,
 ): Promise<ApiPage<AccessRoleResponse>> {
   const data = await request(() =>
@@ -218,6 +240,48 @@ export async function getAccessRolesPage(
     query,
     isRole,
     (item) => item.code,
+    () => {
+      throw new AccessRolesError({ kind: 'invalidResponse', action: 'retry' });
+    },
+  );
+}
+
+export async function getRoleHistory(
+  code: string,
+  query: ListQuery,
+  signal?: AbortSignal,
+): Promise<ApiPage<UserHistoryEvent>> {
+  const data = await request(() =>
+    apiClient.get<unknown>(`access-roles/${encodeURIComponent(code)}/history`, {
+      params: query,
+      signal,
+      timeout: 10000,
+      validateStatus: () => true,
+    }),
+  );
+  return readApiPage(
+    data,
+    query,
+    (value): value is UserHistoryEvent => {
+      if (!value || typeof value !== 'object' || Array.isArray(value))
+        return false;
+      const row = value as Record<string, unknown>;
+      return (
+        ['id', 'event_type', 'actor_name'].every(
+          (key) => typeof row[key] === 'string',
+        ) &&
+        typeof row.created_at === 'string' &&
+        Number.isFinite(Date.parse(row.created_at)) &&
+        (row.before === null ||
+          (!!row.before &&
+            typeof row.before === 'object' &&
+            !Array.isArray(row.before))) &&
+        !!row.after &&
+        typeof row.after === 'object' &&
+        !Array.isArray(row.after)
+      );
+    },
+    (row) => row.id,
     () => {
       throw new AccessRolesError({ kind: 'invalidResponse', action: 'retry' });
     },

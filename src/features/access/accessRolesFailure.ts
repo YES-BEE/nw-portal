@@ -51,7 +51,13 @@ export function parseAccessRolesFailure(
     typeof fields === 'object' &&
     !Array.isArray(fields);
   if (validation) {
-    for (const field of ['name', 'modules', 'pcAccess', 'padAccess'] as const) {
+    for (const field of [
+      'name',
+      'modules',
+      'pcAccess',
+      'padAccess',
+      'padWorkflow',
+    ] as const) {
       const text = safeText((fields as Record<string, unknown>)[field]);
       if (text) fieldErrors[field] = text;
     }

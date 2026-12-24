@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { InternalAxiosRequestConfig } from 'axios';
+import type { AxiosResponse, InternalAxiosRequestConfig } from 'axios';
 import { apiClient } from './client';
 import { loginResponse, refreshTokenResponse } from '../test/auth';
 import {
@@ -11,7 +11,7 @@ import {
 } from '../features/auth/session';
 
 const originalAdapter = apiClient.defaults.adapter;
-const response = (config: InternalAxiosRequestConfig) => ({
+const response = (config: InternalAxiosRequestConfig): AxiosResponse => ({
   status: 204,
   statusText: 'No Content',
   data: null,
@@ -175,3 +175,45 @@ describe('server logout', () => {
     expect(adapter).not.toHaveBeenCalled();
   });
 });
+
+it('ends a deactivated session with an explanatory notice without refreshing', async () => {
+  authenticate();
+  adapter.mockImplementation(async (config) => ({
+    ...response(config),
+    status: 401,
+    data: {
+      type: 'about:blank',
+      title: 'Authentication failed',
+      status: 401,
+      code: 'ACCOUNT_DEACTIVATED',
+      detail: 'Your account has been deactivated',
+    },
+  }));
+  await apiClient.get('users', { validateStatus: () => true });
+  expect(readSession()).toBeNull();
+  expect(sessionStorage.getItem('nw-track-session-notice')).toBe(
+    'ACCOUNT_DEACTIVATED',
+  );
+  expect(adapter).toHaveBeenCalledTimes(1);
+});
+
+it.each(['users', 'auth/refresh'])(
+  'ends access-changed sessions from %s without a refresh retry',
+  async (path) => {
+    authenticate();
+    adapter.mockImplementation(async (config) => ({
+      ...response(config),
+      status: 401,
+      data: {
+        code: 'ACCESS_CHANGED',
+        detail: 'Your access has changed, please sign in again',
+      },
+    }));
+    await apiClient.post(path, {}, { validateStatus: () => true });
+    expect(readSession()).toBeNull();
+    expect(sessionStorage.getItem('nw-track-session-notice')).toBe(
+      'ACCESS_CHANGED',
+    );
+    expect(adapter).toHaveBeenCalledTimes(1);
+  },
+);

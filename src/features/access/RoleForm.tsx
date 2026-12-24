@@ -12,6 +12,8 @@ import {
   FormHelperText,
   FormLabel,
   Paper,
+  Radio,
+  RadioGroup,
   Stack,
   TextField,
   Typography,
@@ -24,6 +26,8 @@ import type {
 } from './types';
 import { getModules } from './accessRolesApi';
 import { AccessRolesError } from './accessRolesFailure';
+import { matchesPadWorkflow, preparationModules } from './padWorkflows';
+import type { PadWorkflow } from './types';
 import { signOut } from '../auth/session';
 
 export function RoleForm({
@@ -42,7 +46,11 @@ export function RoleForm({
   onReload: () => void;
 }) {
   const { t } = useTranslation('translation');
-  const [draft, setDraft] = useState(initial);
+  const customRole = !editing || initial.code.startsWith('CUSTOM_');
+  const [draft, setDraft] = useState(() => ({
+    ...initial,
+    padAccess: initial.padAccess,
+  }));
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState<AccessRolesFailure | null>(null);
@@ -95,7 +103,22 @@ export function RoleForm({
   ]
     .filter(Boolean)
     .join(' ');
-  const padError = failure?.fieldErrors?.padAccess;
+  const workflowError =
+    customRole && draft.padAccess
+      ? !draft.padWorkflow
+        ? t('uatRoles.workflowRequired')
+        : !matchesPadWorkflow(draft.padWorkflow, draft.modules)
+          ? t(
+              draft.padWorkflow === 'PROCESS_EXECUTION'
+                ? 'uatRoles.executionModules'
+                : 'uatRoles.preparationModules',
+            )
+          : undefined
+      : undefined;
+  const padError =
+    failure?.fieldErrors?.padAccess ||
+    failure?.fieldErrors?.padWorkflow ||
+    (submitted || !!draft.padWorkflow ? workflowError : undefined);
   function updateDraft(
     patch: Partial<AccessRoleDraft>,
     fields: AccessRoleField[],
@@ -112,7 +135,7 @@ export function RoleForm({
     modulesState.status === 'ready'
       ? modulesState.modules.filter((module) => module.active)
       : [];
-  const choices =
+  const choices: ModuleResponse[] =
     modulesState.status === 'ready'
       ? [
           ...availableModules,
@@ -151,7 +174,12 @@ export function RoleForm({
         onSubmit={async (event) => {
           event.preventDefault();
           setSubmitted(true);
-          if (nameError || pending.current || modulesState.status !== 'ready')
+          if (
+            nameError ||
+            workflowError ||
+            pending.current ||
+            modulesState.status !== 'ready'
+          )
             return;
           const controller = new AbortController();
           pending.current = controller;
@@ -217,7 +245,7 @@ export function RoleForm({
             color="text.secondary"
             sx={{ mt: 1, mb: 2, fontSize: 13 }}
           >
-            {t('access.moduleHint')}
+            {t('access.moduleHint')} {t('uatRoles.padRoleDependent')}
           </Typography>
           <FormGroup
             sx={{
@@ -233,7 +261,24 @@ export function RoleForm({
             {choices.map((module) => (
               <FormControlLabel
                 key={module.key}
-                label={module.name}
+                label={
+                  <Box component="span">
+                    <Typography
+                      component="span"
+                      sx={{ display: 'block', fontSize: 13, fontWeight: 700 }}
+                    >
+                      {module.name}
+                    </Typography>
+                    <Typography
+                      component="span"
+                      variant="caption"
+                      color="text.secondary"
+                      sx={{ display: 'block' }}
+                    >
+                      {module.description || t('uatRoles.noDescription')}
+                    </Typography>
+                  </Box>
+                }
                 disabled={!module.active}
                 sx={{
                   m: 0,
@@ -245,6 +290,7 @@ export function RoleForm({
                 control={
                   <Checkbox
                     size="small"
+                    slotProps={{ input: { 'aria-label': module.name } }}
                     checked={draft.modules.includes(module.key)}
                     onChange={(event) =>
                       updateDraft(
@@ -310,13 +356,17 @@ export function RoleForm({
         <FormControl
           component="fieldset"
           disabled={saving}
-          error={Boolean(padError)}
           aria-describedby={padError ? 'role-pad-error' : undefined}
           sx={{ mt: 3 }}
         >
           <FormLabel component="legend">
             {t('access.roles.channelAccess')}
           </FormLabel>
+          {customRole && (
+            <Typography variant="body2" color="text.secondary">
+              {t('uatRoles.customPadHint')}
+            </Typography>
+          )}
           <FormGroup row>
             <FormControlLabel
               label={t('access.roles.padAccess')}
@@ -333,8 +383,49 @@ export function RoleForm({
               }
             />
           </FormGroup>
+          {customRole && draft.padAccess && (
+            <FormControl component="fieldset" sx={{ mt: 2 }}>
+              <FormLabel component="legend" id="pad-workflow-label">
+                {t('uatRoles.workflow')}
+              </FormLabel>
+              <RadioGroup
+                aria-labelledby="pad-workflow-label"
+                aria-describedby={padError ? 'role-pad-error' : undefined}
+                aria-invalid={Boolean(padError)}
+                value={draft.padWorkflow ?? ''}
+                onChange={(event) =>
+                  updateDraft(
+                    {
+                      padWorkflow: event.target.value as PadWorkflow,
+                      modules:
+                        event.target.value === 'PREPARATION_DISPATCH'
+                          ? [...preparationModules]
+                          : [],
+                    },
+                    ['padWorkflow', 'padAccess', 'modules', 'pcAccess'],
+                  )
+                }
+              >
+                <FormControlLabel
+                  value="PROCESS_EXECUTION"
+                  control={<Radio size="small" />}
+                  label={t('uatRoles.processExecution')}
+                />
+                <FormControlLabel
+                  value="PREPARATION_DISPATCH"
+                  control={<Radio size="small" />}
+                  label={t('uatRoles.preparationDispatch')}
+                />
+              </RadioGroup>
+              <Typography variant="caption" color="text.secondary">
+                {t('uatRoles.workflowRules')}
+              </Typography>
+            </FormControl>
+          )}
           {padError && (
-            <FormHelperText id="role-pad-error">{padError}</FormHelperText>
+            <FormHelperText id="role-pad-error" error>
+              {padError}
+            </FormHelperText>
           )}
         </FormControl>
         {failure && (

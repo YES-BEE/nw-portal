@@ -23,7 +23,11 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { usePageMetadata } from '../../app/usePageMetadata';
 import { ConfigurationDetails } from '../configurations/ConfigurationDetails';
 import { signOut } from '../auth/session';
-import { getUser } from './usersApi';
+import { getUser, setUserStatus } from './usersApi';
+import { UserEditor } from './UserEditor';
+import { UserDeleteDialog } from './UserDeleteDialog';
+import { UserHistory } from './UserHistory';
+import { useCurrentUser } from '../auth/currentUserContext';
 import { UsersError } from './usersFailure';
 import type { UserResponse, UsersFailure } from './types';
 
@@ -48,6 +52,16 @@ function UserDetails({ userId }: { userId: string | undefined }) {
         },
   );
   const [attempt, setAttempt] = useState(0);
+  const [editing, setEditing] = useState(false);
+  const [deactivating, setDeactivating] = useState(false);
+  const [activating, setActivating] = useState(false);
+  const [actionError, setActionError] = useState('');
+  const current = useCurrentUser();
+  const reload = () => {
+    setEditing(false);
+    setDeactivating(false);
+    setAttempt((value) => value + 1);
+  };
   const heading = useRef<HTMLHeadingElement>(null);
   const record = state.status === 'ready' ? state.user : null;
   const title = record?.username ?? t('access.users.detailsTitle');
@@ -173,6 +187,64 @@ function UserDetails({ userId }: { userId: string | undefined }) {
       )}
       {record && (
         <>
+          <Stack direction="row" spacing={2} sx={{ mb: 2 }}>
+            <Button
+              variant="contained"
+              onClick={() => setEditing(true)}
+              disabled={editing || activating}
+            >
+              {t('access.edit')}
+            </Button>
+            {record.enabled ? (
+              <Button
+                variant="outlined"
+                disabled={editing || record.id === current?.id}
+                onClick={() => setDeactivating(true)}
+              >
+                {t('uatUsers.deactivate')}
+              </Button>
+            ) : (
+              <Button
+                variant="outlined"
+                disabled={editing || activating}
+                onClick={async () => {
+                  setActivating(true);
+                  setActionError('');
+                  try {
+                    await setUserStatus(record.id, 'ACTIVE');
+                    reload();
+                  } catch (error) {
+                    setActionError(
+                      error instanceof UsersError
+                        ? error.failure.message || t('uatUsers.statusFailed')
+                        : t('uatUsers.statusFailed'),
+                    );
+                  } finally {
+                    setActivating(false);
+                  }
+                }}
+              >
+                {t('uatUsers.activate')}
+              </Button>
+            )}
+          </Stack>
+          {actionError && <Alert severity="error">{actionError}</Alert>}
+          {editing && (
+            <UserEditor
+              userId={record.id}
+              onClose={() => setEditing(false)}
+              onUpdated={reload}
+              onReload={reload}
+            />
+          )}
+          {deactivating && (
+            <UserDeleteDialog
+              user={record}
+              onClose={() => setDeactivating(false)}
+              onDeleted={reload}
+              onReload={reload}
+            />
+          )}
           <ConfigurationDetails
             fields={[
               { label: t('access.username'), value: record.username },
@@ -274,6 +346,7 @@ function UserDetails({ userId }: { userId: string | undefined }) {
               </Table>
             </TableContainer>
           </Paper>
+          <UserHistory userId={record.id} revision={attempt} />
         </>
       )}
     </>

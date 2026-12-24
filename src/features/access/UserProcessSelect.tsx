@@ -132,7 +132,11 @@ export function UserProcessSelect({
                   ))}
                 </Box>
               ) : (
-                t('access.users.selectProcesses')
+                t(
+                  state.status === 'ready' && !options.length
+                    ? 'uatUsers.noProcessesLabel'
+                    : 'access.users.selectProcesses',
+                )
               ),
           },
           input: { sx: { height: 'auto', minHeight: 47 } },

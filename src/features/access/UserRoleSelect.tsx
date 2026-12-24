@@ -24,11 +24,13 @@ export function UserRoleSelect({
   onChange,
   disabled = false,
   errorMessage,
+  onOptionsLoaded,
 }: {
   value: string | null;
   onChange: (code: string) => void;
   disabled?: boolean;
   errorMessage?: string;
+  onOptionsLoaded?: (roles: AccessRoleOptionResponse[]) => void;
 }) {
   const { t } = useTranslation('translation');
   const [state, setState] = useState<RolesState>({ status: 'loading' });
@@ -37,7 +39,10 @@ export function UserRoleSelect({
     const controller = new AbortController();
     void getAccessRoleOptions(controller.signal).then(
       (roles) => {
-        if (!controller.signal.aborted) setState({ status: 'ready', roles });
+        if (!controller.signal.aborted) {
+          setState({ status: 'ready', roles });
+          onOptionsLoaded?.(roles);
+        }
       },
       (error: unknown) => {
         if (!controller.signal.aborted)
@@ -51,7 +56,7 @@ export function UserRoleSelect({
       },
     );
     return () => controller.abort();
-  }, [attempt]);
+  }, [attempt, onOptionsLoaded]);
   const roles = state.status === 'ready' ? state.roles : [];
   const hasActiveRoles = roles.length > 0;
   const missingCurrent = !!value && !roles.some((role) => role.code === value);

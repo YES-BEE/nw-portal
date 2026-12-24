@@ -12,7 +12,7 @@ const initial: AccessRoleDraft = {
   code: '',
   name: '',
   modules: [],
-  padAccess: true,
+  padAccess: false,
 };
 function setup(draft = initial, editing = false) {
   const onSave = vi.fn().mockResolvedValue(undefined);

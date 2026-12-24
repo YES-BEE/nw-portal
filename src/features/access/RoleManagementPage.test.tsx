@@ -97,7 +97,7 @@ describe('backend role management', () => {
     expect(screen.getByRole('button', { name: 'Edit IT Admin' })).toBeEnabled();
     expect(
       screen.getByRole('button', { name: 'Delete IT Admin' }),
-    ).toBeEnabled();
+    ).toBeDisabled();
   });
 
   it('shows loading until the response arrives', async () => {
@@ -289,7 +289,7 @@ describe('backend role management', () => {
     await user.click(
       screen.getByRole('checkbox', { name: 'Reports/Analysis' }),
     );
-    await user.click(screen.getByRole('checkbox', { name: 'PAD access' }));
+    expect(screen.getByRole('checkbox', { name: 'PAD access' })).toBeEnabled();
     vi.mocked(apiClient.get).mockResolvedValue({
       status: 200,
       data: apiPage(
@@ -315,6 +315,7 @@ describe('backend role management', () => {
         modules: ['dashboard', 'reports'],
         pcAccess: true,
         padAccess: false,
+        padWorkflow: null,
       },
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );
@@ -521,14 +522,15 @@ describe('backend role management', () => {
       ' updated',
     );
     await user.click(screen.getByRole('checkbox', { name: 'Dashboard' }));
-    await user.click(screen.getByRole('checkbox', { name: 'PAD access' }));
+    expect(screen.getByRole('checkbox', { name: 'PAD access' })).toBeEnabled();
     expect(
       screen.queryByText('Name rejected by server'),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByText('Module selection rejected PC settings rejected'),
     ).not.toBeInTheDocument();
-    expect(screen.queryByText('PAD settings rejected')).not.toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'PAD access' })).toBeEnabled();
+    expect(screen.getByText('PAD settings rejected')).toBeVisible();
     expect(apiClient.get).toHaveBeenCalledTimes(1);
   });
 

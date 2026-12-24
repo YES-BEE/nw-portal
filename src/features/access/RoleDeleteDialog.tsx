@@ -69,7 +69,8 @@ export function RoleDeleteDialog({
       </DialogTitle>
       <DialogContent aria-busy={pending}>
         <DialogContentText id="delete-role-description">
-          {t('access.roles.deleteMessage', { name: role.name })}
+          {t('access.roles.deleteMessage', { name: role.name })}{' '}
+          {t('uatRoles.deleteHint')}
         </DialogContentText>
         {failure && (
           <Alert severity="error" sx={{ mt: 2 }}>

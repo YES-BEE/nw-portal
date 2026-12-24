@@ -1,6 +1,6 @@
 import { usePagedList } from '../../api/usePagedList';
 import { ListPagination } from '../../api/ListPagination';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Alert,
@@ -24,24 +24,52 @@ import {
   TextField,
 } from '@mui/material';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
+import HistoryOutlinedIcon from '@mui/icons-material/HistoryOutlined';
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined';
 import { moduleKeys } from './accessData';
 import type { ModuleKey } from './accessData';
 import {
   createAccessRole,
   getAccessRolesPage,
+  getModules,
   saveAccessRole,
 } from './accessRolesApi';
 import { AccessRolesError } from './accessRolesFailure';
 import { signOut } from '../auth/session';
-import type { AccessRoleDraft, AccessRoleResponse } from './types';
+import type {
+  AccessRoleDraft,
+  AccessRoleResponse,
+  ModuleResponse,
+} from './types';
 import { ManagementHeader } from './ManagementScaffold';
 import { RoleForm } from './RoleForm';
 import { RoleDeleteDialog } from './RoleDeleteDialog';
+import { RoleHistoryDialog } from './RoleHistoryDialog';
 
 export function RoleManagementPage() {
   const { t } = useTranslation('translation');
   const list = usePagedList(getAccessRolesPage);
+  const [moduleCatalog, setModuleCatalog] = useState<ModuleResponse[]>([]);
+  const [catalogFailed, setCatalogFailed] = useState(false);
+  const [catalogAttempt, setCatalogAttempt] = useState(0);
+  const [historyRole, setHistoryRole] = useState<AccessRoleResponse | null>(
+    null,
+  );
+  useEffect(() => {
+    const controller = new AbortController();
+    getModules(controller.signal).then(
+      (items) => {
+        if (!controller.signal.aborted) {
+          setModuleCatalog(items);
+          setCatalogFailed(false);
+        }
+      },
+      () => {
+        if (!controller.signal.aborted) setCatalogFailed(true);
+      },
+    );
+    return () => controller.abort();
+  }, [catalogAttempt]);
   const state =
     list.state.status === 'ready'
       ? { status: 'ready' as const, roles: list.state.data.items }
@@ -81,7 +109,7 @@ export function RoleManagementPage() {
                     code: '',
                     name: '',
                     modules: [],
-                    padAccess: true,
+                    padAccess: false,
                   },
                   editing: false,
                 });
@@ -124,6 +152,26 @@ export function RoleManagementPage() {
           )}
         </Alert>
       )}
+      {catalogFailed && !form && (
+        <Alert
+          severity="warning"
+          action={
+            <Button
+              onClick={() => {
+                setCatalogFailed(false);
+                setCatalogAttempt((value) => value + 1);
+              }}
+            >
+              {t('startup.retry')}
+            </Button>
+          }
+        >
+          {t('uatRoles.descriptionsFailed')}
+        </Alert>
+      )}
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+        {t('uatRoles.deleteHint')}
+      </Typography>
       <Paper variant="outlined" sx={{ borderRadius: 2, overflow: 'hidden' }}>
         <Typography component="h2" variant="h6" sx={{ p: 3 }}>
           {t('access.roles.existing')}
@@ -178,7 +226,14 @@ export function RoleManagementPage() {
                       scope="row"
                       sx={{ minWidth: 170 }}
                     >
-                      {role.name}
+                      {role.name}{' '}
+                      {!role.active && (
+                        <Chip
+                          size="small"
+                          label={t('uatRoles.deleted')}
+                          sx={{ ml: 1 }}
+                        />
+                      )}
                     </TableCell>
                     <TableCell>
                       <Stack
@@ -188,16 +243,27 @@ export function RoleManagementPage() {
                       >
                         {role.modules.length ? (
                           [...new Set(role.modules)].map((key) => (
-                            <Chip
+                            <Tooltip
                               key={key}
-                              size="small"
-                              variant="outlined"
-                              label={
-                                moduleKeys.includes(key as ModuleKey)
-                                  ? t(`access.modules.${key as ModuleKey}`)
-                                  : key
+                              title={
+                                moduleCatalog.find(
+                                  (module) => module.key === key,
+                                )?.description || t('uatRoles.noDescription')
                               }
-                            />
+                            >
+                              <Chip
+                                size="small"
+                                variant="outlined"
+                                label={
+                                  moduleCatalog.find(
+                                    (module) => module.key === key,
+                                  )?.name ??
+                                  (moduleKeys.includes(key as ModuleKey)
+                                    ? t(`access.modules.${key as ModuleKey}`)
+                                    : key)
+                                }
+                              />
+                            </Tooltip>
                           ))
                         ) : (
                           <Typography color="text.secondary" variant="body2">
@@ -207,11 +273,24 @@ export function RoleManagementPage() {
                       </Stack>
                     </TableCell>
                     <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                      <Tooltip title={t('uatRoles.history')}>
+                        <IconButton
+                          size="small"
+                          onClick={() => setHistoryRole(role)}
+                          aria-label={t('uatRoles.viewHistory', {
+                            name: role.name,
+                          })}
+                        >
+                          <HistoryOutlinedIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
                       <Tooltip title={t('access.edit')}>
                         <Box component="span">
                           <IconButton
                             size="small"
-                            disabled={Boolean(form || deletingRole)}
+                            disabled={
+                              Boolean(form || deletingRole) || !role.active
+                            }
                             onClick={() => {
                               setSaved(false);
                               setForm({
@@ -220,6 +299,7 @@ export function RoleManagementPage() {
                                   name: role.name,
                                   modules: [...role.modules],
                                   padAccess: role.pad_access,
+                                  padWorkflow: role.pad_workflow,
                                 },
                                 editing: true,
                               });
@@ -232,11 +312,21 @@ export function RoleManagementPage() {
                           </IconButton>
                         </Box>
                       </Tooltip>
-                      <Tooltip title={t('access.delete')}>
+                      <Tooltip
+                        title={t(
+                          role.built_in
+                            ? 'access.roles.builtInDelete'
+                            : 'access.delete',
+                        )}
+                      >
                         <Box component="span">
                           <IconButton
                             size="small"
-                            disabled={Boolean(form || deletingRole)}
+                            disabled={
+                              Boolean(form || deletingRole) ||
+                              role.built_in ||
+                              !role.active
+                            }
                             onClick={() => {
                               setDeleted(false);
                               setDeletingRole(role);
@@ -265,6 +355,13 @@ export function RoleManagementPage() {
           />
         )}
       </Paper>
+      {historyRole && (
+        <RoleHistoryDialog
+          role={historyRole}
+          modules={moduleCatalog}
+          onClose={() => setHistoryRole(null)}
+        />
+      )}
       {form && (
         <RoleForm
           key={form.editing ? form.initial.code : 'new-role'}
@@ -283,6 +380,9 @@ export function RoleManagementPage() {
               modules: draft.modules,
               pcAccess: draft.modules.length > 0,
               padAccess: draft.padAccess,
+              ...(!form.editing || draft.code.startsWith('CUSTOM_')
+                ? { padWorkflow: draft.padAccess ? draft.padWorkflow : null }
+                : {}),
             };
             if (form.editing) await saveAccessRole(draft.code, body, signal);
             else await createAccessRole({ ...body, name: draft.name }, signal);

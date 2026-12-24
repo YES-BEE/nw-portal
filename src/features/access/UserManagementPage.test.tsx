@@ -42,139 +42,6 @@ beforeEach(() => {
 });
 
 describe('backend user listing', () => {
-  it('confirms deletion, blocks duplicate submissions, and hides the disabled account after reloading', async () => {
-    let resolve!: (value: { status: number; data: unknown }) => void;
-    vi.mocked(apiClient.delete).mockReturnValue(
-      new Promise((done) => {
-        resolve = done;
-      }),
-    );
-    const user = userEvent.setup();
-    renderPage();
-    await screen.findByRole('rowheader', { name: 'admin' });
-    await user.click(screen.getByRole('button', { name: 'Delete admin' }));
-    expect(screen.getByRole('dialog')).toHaveTextContent(
-      "admin's status will be changed to Inactive.",
-    );
-    expect(apiClient.delete).not.toHaveBeenCalled();
-    await user.click(screen.getByRole('button', { name: 'Cancel' }));
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Delete admin' }));
-    await user.click(
-      within(screen.getByRole('dialog')).getByRole('button', {
-        name: 'Delete',
-      }),
-    );
-    expect(apiClient.delete).toHaveBeenCalledWith(
-      `users/${userResponse.id}`,
-      expect.objectContaining({ signal: expect.any(AbortSignal) }),
-    );
-    expect(screen.getByRole('button', { name: 'Deleting...' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
-    expect(apiClient.get).toHaveBeenCalledTimes(1);
-    vi.mocked(apiClient.get).mockResolvedValue({
-      status: 200,
-      data: apiPage(
-        usersResponse.map((record) => ({ ...record, enabled: false })),
-        undefined,
-        10,
-      ),
-    });
-    await act(async () =>
-      resolve({ status: 200, data: { ...userResponse, enabled: false } }),
-    );
-    expect(await screen.findByText('No users found.')).toBeVisible();
-    expect(
-      screen.queryByRole('rowheader', { name: 'admin' }),
-    ).not.toBeInTheDocument();
-    expect(screen.getByText('User account disabled.')).toBeVisible();
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(apiClient.delete).toHaveBeenCalledTimes(1);
-    expect(apiClient.get).toHaveBeenCalledTimes(2);
-  });
-
-  it.each([
-    [400, 'Invalid UUID string', 'Reload users'],
-    [404, 'Requested resource was not found', 'Reload users'],
-    [
-      409,
-      'The operation violates a uniqueness, reference, or state constraint',
-      'Reload users',
-    ],
-    [403, 'Missing module access: users', null],
-    [503, 'Maintenance in progress', 'Try again'],
-    [401, 'Authentication failed', 'Back to sign in'],
-  ])(
-    'keeps the row and shows the backend delete failure for HTTP %s',
-    async (status, detail, action) => {
-      vi.mocked(apiClient.delete).mockResolvedValue({
-        status,
-        data: { detail },
-      });
-      const user = userEvent.setup();
-      renderPage();
-      await screen.findByRole('rowheader', { name: 'admin' });
-      await user.click(screen.getByRole('button', { name: 'Delete admin' }));
-      await user.click(
-        within(screen.getByRole('dialog')).getByRole('button', {
-          name: 'Delete',
-        }),
-      );
-      expect(await screen.findByRole('alert')).toHaveTextContent(detail);
-      expect(screen.getByRole('alert')).not.toHaveTextContent(`HTTP ${status}`);
-      expect(
-        within(
-          screen
-            .getByRole('rowheader', { name: 'admin', hidden: true })
-            .closest('tr')!,
-        ).getByText('Active'),
-      ).toBeVisible();
-      expect(apiClient.delete).toHaveBeenCalledTimes(1);
-      expect(apiClient.get).toHaveBeenCalledTimes(1);
-      if (action) {
-        expect(screen.getByRole('button', { name: action })).toBeEnabled();
-        if (action === 'Reload users') {
-          await user.click(screen.getByRole('button', { name: action }));
-          await screen.findByRole('rowheader', { name: 'admin' });
-          expect(apiClient.get).toHaveBeenCalledTimes(2);
-          expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-        }
-      } else {
-        expect(
-          screen.queryByRole('button', { name: 'Try again' }),
-        ).not.toBeInTheDocument();
-        expect(
-          within(screen.getByRole('dialog')).queryByRole('button', {
-            name: 'Delete',
-          }),
-        ).not.toBeInTheDocument();
-      }
-    },
-  );
-
-  it('allows a manual retry after a connection failure', async () => {
-    vi.mocked(apiClient.delete).mockRejectedValueOnce(
-      new Error('Network Error'),
-    );
-    const user = userEvent.setup();
-    renderPage();
-    await screen.findByRole('rowheader', { name: 'admin' });
-    await user.click(screen.getByRole('button', { name: 'Delete admin' }));
-    await user.click(
-      within(screen.getByRole('dialog')).getByRole('button', {
-        name: 'Delete',
-      }),
-    );
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Check your connection',
-    );
-    await user.click(screen.getByRole('button', { name: 'Try again' }));
-    await waitFor(() =>
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
-    );
-    expect(apiClient.delete).toHaveBeenCalledTimes(2);
-  });
-
   it('creates a user with a backend role code, empty assignments, and an unchanged password', async () => {
     const user = userEvent.setup();
     renderPage();
@@ -189,15 +56,13 @@ describe('backend user listing', () => {
       ' Process Manager ',
     );
     await user.type(screen.getByLabelText(/Initial Password/), '0042');
-    const role = screen.getByRole('combobox', { name: /Role/ });
+    const role = screen.getAllByRole('combobox', { name: /Role/ }).at(-1)!;
     await waitFor(() =>
       expect(role).not.toHaveAttribute('aria-disabled', 'true'),
     );
     await user.click(role);
     await user.click(screen.getByRole('option', { name: 'IT Admin' }));
-    expect(
-      screen.queryByRole('combobox', { name: 'Status' }),
-    ).not.toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Status' })).toBeVisible();
     vi.mocked(apiClient.get).mockResolvedValue({
       status: 200,
       data: apiPage(
@@ -258,84 +123,6 @@ describe('backend user listing', () => {
     expect(screen.queryByLabelText(/Initial Password/)).not.toBeInTheDocument();
   });
 
-  it('opens Edit using the row UUID and prefills fresh backend details rather than the list row', async () => {
-    const fresh = {
-      ...userResponse,
-      username: 'updated-admin',
-      display_name: 'Updated display name',
-      enabled: false,
-      role: 'ADMIN_IT',
-      processAssignments: usersResponse[1].processAssignments,
-    };
-    vi.mocked(apiClient.get).mockImplementation(async (url) => ({
-      status: 200,
-      data: url === 'users' ? apiPage(usersResponse, undefined, 10) : fresh,
-    }));
-    const user = userEvent.setup();
-    renderPage();
-    await screen.findByRole('rowheader', { name: 'admin' });
-    await user.click(screen.getByRole('button', { name: 'Edit admin' }));
-    expect(apiClient.get).toHaveBeenCalledWith(
-      `users/${userResponse.id}`,
-      expect.objectContaining({ signal: expect.any(AbortSignal) }),
-    );
-    expect(
-      await screen.findByRole('textbox', { name: /Username/ }),
-    ).toHaveValue('updated-admin');
-    expect(screen.getByRole('textbox', { name: /Display Name/ })).toHaveValue(
-      'Updated display name',
-    );
-    await waitFor(() =>
-      expect(screen.getByRole('combobox', { name: /Role/ })).toHaveTextContent(
-        'IT Admin',
-      ),
-    );
-    expect(
-      screen.queryByRole('combobox', { name: 'Status' }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole('checkbox', { name: 'Must change password' }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole('textbox', { name: 'Created at' }),
-    ).not.toBeInTheDocument();
-    expect(screen.queryByText('Associated Processes')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Save User' })).toBeEnabled();
-    await user.click(screen.getByRole('button', { name: 'Cancel' }));
-    expect(
-      screen.queryByRole('textbox', { name: /Username/ }),
-    ).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Edit admin' })).toBeEnabled();
-  });
-
-  it('reloads the list when the selected user no longer exists', async () => {
-    vi.mocked(apiClient.get).mockImplementation(async (url) =>
-      url === 'users'
-        ? { status: 200, data: apiPage(usersResponse, undefined, 10) }
-        : {
-            status: 404,
-            data: {
-              code: 'NOT_FOUND',
-              detail: 'Requested resource was not found',
-            },
-          },
-    );
-    const user = userEvent.setup();
-    renderPage();
-    await screen.findByRole('rowheader', { name: 'admin' });
-    await user.click(screen.getByRole('button', { name: 'Edit admin' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Requested resource was not found',
-    );
-    expect(
-      screen.queryByRole('textbox', { name: /Username/ }),
-    ).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Reload users' }));
-    await screen.findByRole('rowheader', { name: 'admin' });
-    expect(apiClient.get).toHaveBeenCalledTimes(3);
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-  });
-
   it('lists returned backend users without using or changing local user records', async () => {
     const local = JSON.stringify({
       users: [
@@ -350,22 +137,24 @@ describe('backend user listing', () => {
       'users',
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );
-    expect(screen.getAllByRole('rowheader')).toHaveLength(1);
+    expect(screen.getAllByRole('rowheader')).toHaveLength(2);
     const admin = screen
       .getByRole('rowheader', { name: 'admin' })
       .closest('tr')!;
     expect(within(admin).getByText('Bootstrap NW')).toBeVisible();
     expect(within(admin).getByText('NW')).toBeVisible();
     expect(within(admin).getByText('Active')).toBeVisible();
-    expect(
-      screen.queryByRole('rowheader', { name: 'operator' }),
-    ).not.toBeInTheDocument();
+    expect(screen.getByRole('rowheader', { name: 'operator' })).toBeVisible();
     expect(screen.getByText(/of 2$/)).toBeVisible();
     expect(screen.queryByText('Local only')).not.toBeInTheDocument();
     expect(localStorage.getItem(ACCESS_STORAGE_KEY)).toBe(local);
     expect(screen.getByRole('button', { name: 'Add User' })).toBeEnabled();
-    expect(screen.getByRole('button', { name: 'Edit admin' })).toBeEnabled();
-    expect(screen.getByRole('button', { name: 'Delete admin' })).toBeEnabled();
+    expect(
+      screen.queryByRole('button', { name: 'Edit admin' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Delete admin' }),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'Delete operator' }),
     ).not.toBeInTheDocument();
@@ -389,7 +178,7 @@ describe('backend user listing', () => {
     await act(async () =>
       resolve({ status: 200, data: apiPage(usersResponse, undefined, 10) }),
     );
-    expect(screen.getAllByRole('rowheader')).toHaveLength(1);
+    expect(screen.getAllByRole('rowheader')).toHaveLength(2);
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
   });
 
@@ -514,7 +303,7 @@ describe('backend user listing', () => {
     expect(signal?.aborted).toBe(true);
     renderPage();
     await waitFor(() =>
-      expect(screen.getAllByRole('rowheader')).toHaveLength(1),
+      expect(screen.getAllByRole('rowheader')).toHaveLength(2),
     );
     expect(apiClient.get).toHaveBeenCalledTimes(2);
   });

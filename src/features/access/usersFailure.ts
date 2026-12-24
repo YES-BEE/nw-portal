@@ -35,6 +35,7 @@ export function parseUsersFailure(
       'temporaryPassword',
       'role',
       'processAssignments',
+      'stationAssignments',
       'status',
     ] as const) {
       const text = safeApiText((fields as Record<string, unknown>)[field]);

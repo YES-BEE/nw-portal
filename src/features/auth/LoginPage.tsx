@@ -19,7 +19,7 @@ import LanguageIcon from '@mui/icons-material/Language';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import PersonOutlineIcon from '@mui/icons-material/PersonOutlined';
 import { ProductionChart } from './ProductionChart';
-import { getLandingPath, signIn } from './session';
+import { getLandingPath, signIn, SESSION_NOTICE_KEY } from './session';
 import type { SignInError } from './session';
 import { useSession } from './useSession';
 import { isValidCredential } from '../auth/credentialPolicy';
@@ -33,6 +33,15 @@ export function LoginPage() {
   const { policy } = credential;
   const { t, i18n } = useTranslation('translation');
   const session = useSession();
+  const [notice] = useState(() => {
+    try {
+      const value = sessionStorage.getItem(SESSION_NOTICE_KEY);
+      sessionStorage.removeItem(SESSION_NOTICE_KEY);
+      return value;
+    } catch {
+      return null;
+    }
+  });
   const [signInError, setSignInError] = useState<SignInError | null>(null);
   const [credentials, setCredentials] = useState({
     username: '',
@@ -179,6 +188,16 @@ export function LoginPage() {
               failed={credential.failed}
               retry={credential.retry}
             />
+          )}
+          {notice === 'ACCESS_CHANGED' && (
+            <Alert severity="warning" sx={{ mb: 2 }}>
+              {t('uatRoles.accessChanged')}
+            </Alert>
+          )}
+          {notice === 'ACCOUNT_DEACTIVATED' && (
+            <Alert severity="warning" sx={{ mb: 2 }}>
+              {t('uatUsers.accountDeactivated')}
+            </Alert>
           )}
           {formError && (
             <Alert severity="error" sx={{ mb: 2 }}>

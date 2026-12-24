@@ -14,6 +14,12 @@ let refreshToken: (
   version: number,
 ) => Promise<string | null> = async () => null;
 let sessionVersion: () => number = () => 0;
+let sessionInvalidated: (reason: string) => void = () => {};
+export function setSessionInvalidatedHandler(
+  handler: typeof sessionInvalidated,
+) {
+  sessionInvalidated = handler;
+}
 
 export function setAccessTokenProvider(
   provider: typeof accessToken,
@@ -74,6 +80,19 @@ async function retryUnauthorized(
 ): Promise<AxiosResponse | null> {
   const config = response.config as AuthRequestConfig;
   const policy = requestPolicy(config);
+  if (
+    policy.backend &&
+    response.status === 401 &&
+    ['ACCOUNT_DEACTIVATED', 'ACCESS_CHANGED'].includes(
+      String(readProblemDetails(response.data).problem?.code),
+    )
+  ) {
+    if (config.authSessionVersion === sessionVersion())
+      sessionInvalidated(
+        String(readProblemDetails(response.data).problem?.code),
+      );
+    return null;
+  }
   const wrongCurrentPassword =
     policy.passwordChange &&
     readProblemDetails(response.data).problem?.code === 'AUTHENTICATION_FAILED';

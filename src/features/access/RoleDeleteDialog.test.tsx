@@ -5,6 +5,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../api/client';
 import { renderWithProviders } from '../../test/render';
 import { accessRolesResponse } from '../../test/accessRoles';
+import { modulesResponse } from '../../test/modules';
+import * as rolesApi from './accessRolesApi';
 import { RoleManagementPage } from './RoleManagementPage';
 
 const customRole = {
@@ -14,6 +16,7 @@ const customRole = {
   built_in: false,
 };
 beforeEach(() => {
+  vi.spyOn(rolesApi, 'getModules').mockResolvedValue(modulesResponse);
   vi.spyOn(apiClient, 'get').mockResolvedValue({
     status: 200,
     data: apiPage([...accessRolesResponse, customRole], undefined, 10),
@@ -35,7 +38,7 @@ async function openDelete() {
 }
 
 describe('role deletion', () => {
-  it('enables built-in deletion and cancels custom deletion without a request', async () => {
+  it('protects built-in deletion and cancels custom deletion without a request', async () => {
     const { user } = await openDelete();
     expect(screen.getByRole('dialog')).toHaveTextContent(
       'The role will become inactive.',
@@ -43,39 +46,21 @@ describe('role deletion', () => {
     expect(apiClient.delete).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Delete NW' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Delete NW' })).toBeDisabled();
     expect(
       screen.getByRole('button', { name: 'Delete Factory Operator' }),
     ).toBeEnabled();
   });
 
-  it('sends built-in deletion to the backend and displays its rejection', async () => {
-    vi.mocked(apiClient.delete).mockResolvedValue({
-      status: 409,
-      data: {
-        code: 'BUILT_IN_ROLE',
-        detail: 'Built-in roles cannot be deleted',
-      },
-    });
-    const user = userEvent.setup();
+  it('explains built-in protection without sending a delete request', async () => {
     renderWithProviders(<RoleManagementPage />);
-    await user.click(await screen.findByRole('button', { name: 'Delete NW' }));
-    await user.click(
-      within(screen.getByRole('dialog')).getByRole('button', {
-        name: 'Delete',
-      }),
-    );
-    expect(apiClient.delete).toHaveBeenCalledWith(
-      'access-roles/NW',
-      expect.objectContaining({ signal: expect.any(AbortSignal) }),
-    );
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Built-in roles cannot be deleted',
-    );
-    expect(screen.getByRole('alert')).not.toHaveTextContent('HTTP 409');
-    expect(apiClient.get).toHaveBeenCalledTimes(1);
-    await user.click(screen.getByRole('button', { name: 'Cancel' }));
-    expect(screen.getByRole('rowheader', { name: 'NW' })).toBeVisible();
+    expect(
+      await screen.findByRole('button', { name: 'Delete NW' }),
+    ).toBeDisabled();
+    expect(
+      screen.getByText(/Only unused custom roles can be deleted/),
+    ).toBeVisible();
+    expect(apiClient.delete).not.toHaveBeenCalled();
   });
 
   it('confirms deletion, blocks duplicate submissions, and refreshes after success', async () => {

@@ -14,6 +14,7 @@ import {
   Typography,
 } from '@mui/material';
 import type {
+  AccessRoleOptionResponse,
   CreateUserRequest,
   UpdateUserRequest,
   UserResponse,
@@ -69,10 +70,17 @@ export function UserForm({
     initialPassword: '',
     active: initial?.enabled ?? true,
   });
-  const [processesReady, setProcessesReady] = useState(false);
-  const supportsProcessAssignments = ['PROCESS_MANAGER', 'SUPERVISOR'].includes(
-    draft.role,
+  const [roleOptions, setRoleOptions] = useState<AccessRoleOptionResponse[]>(
+    [],
   );
+  const selectedRole = roleOptions.find((role) => role.code === draft.role);
+  const preparationRole =
+    draft.role === 'STYLE_CONFIGURATOR' ||
+    selectedRole?.pad_workflow === 'PREPARATION_DISPATCH';
+  const [processesReady, setProcessesReady] = useState(false);
+  const supportsProcessAssignments =
+    ['PROCESS_MANAGER', 'SUPERVISOR'].includes(draft.role) ||
+    selectedRole?.pad_workflow === 'PROCESS_EXECUTION';
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
   const [resettingPin, setResettingPin] = useState(false);
@@ -159,7 +167,9 @@ export function UserForm({
               username: draft.username.trim(),
               displayName: draft.displayName.trim(),
               role: draft.role,
-              processAssignments: draft.processAssignments,
+              processAssignments: preparationRole
+                ? []
+                : draft.processAssignments,
               status: draft.active ? 'ACTIVE' : 'INACTIVE',
             };
             if (onCreate)
@@ -210,6 +220,7 @@ export function UserForm({
             sx={{ width: { xs: '100%', md: 320 } }}
           />
           <UserRoleSelect
+            onOptionsLoaded={setRoleOptions}
             value={draft.role}
             onChange={(role) => update('role', role)}
             disabled={busy}

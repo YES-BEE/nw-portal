@@ -1,3 +1,4 @@
+import type { UserHistoryEvent } from './types';
 import { isUserProcessAssignment } from './userAssignments';
 import { readApiPage } from '../../api/collections';
 import type { ApiPage, ListQuery } from '../../api/collections';
@@ -34,7 +35,23 @@ function isUser(value: unknown): value is UserResponse {
     Number.isFinite(Date.parse(user.created_at)) &&
     (user.role === null || typeof user.role === 'string') &&
     Array.isArray(user.processAssignments) &&
-    user.processAssignments.every(isUserProcessAssignment)
+    user.processAssignments.every(isUserProcessAssignment) &&
+    (user.stationAssignments === undefined ||
+      (Array.isArray(user.stationAssignments) &&
+        user.stationAssignments.every((value) => {
+          if (!value || typeof value !== 'object') return false;
+          const station = value as Record<string, unknown>;
+          return (
+            ['stationId', 'stationNumber', 'stationName'].every(
+              (key) => typeof station[key] === 'string',
+            ) &&
+            ['stationActive', 'stationZero', 'allProcesses'].every(
+              (key) => typeof station[key] === 'boolean',
+            ) &&
+            Array.isArray(station.processIds) &&
+            station.processIds.every((id) => typeof id === 'string')
+          );
+        })))
   );
 }
 
@@ -97,6 +114,9 @@ export async function createUser(
           initialPassword: body.initialPassword,
           role: body.role,
           processAssignments: body.processAssignments,
+          ...(body.stationAssignments !== undefined
+            ? { stationAssignments: body.stationAssignments }
+            : {}),
           ...(body.status !== undefined ? { status: body.status } : {}),
         },
         { signal, timeout: 10000, validateStatus: () => true },
@@ -207,7 +227,7 @@ export async function getUserProcessOptions(
 }
 
 export async function getUsersPage(
-  query: ListQuery,
+  query: ListQuery & { status?: string; role?: string },
   signal?: AbortSignal,
 ): Promise<ApiPage<UserResponse>> {
   const data = await requestUsers(() =>
@@ -222,6 +242,64 @@ export async function getUsersPage(
     data,
     query,
     isUser,
+    (item) => item.id,
+    () => {
+      throw new UsersError({ kind: 'invalidResponse', action: 'retry' });
+    },
+  );
+}
+
+export async function setUserStatus(
+  userId: string,
+  status: 'ACTIVE' | 'INACTIVE',
+): Promise<UserResponse> {
+  const data = await requestUsers(
+    () =>
+      apiClient.put<unknown>(
+        `users/${encodeURIComponent(userId)}/status`,
+        { status },
+        { timeout: 10000, validateStatus: () => true },
+      ),
+    'update',
+  );
+  if (!isUser(data) || data.id !== userId || data.status !== status)
+    throw new UsersError({ kind: 'invalidResponse', action: 'retry' });
+  return data;
+}
+
+export async function getUserHistory(
+  userId: string,
+  query: ListQuery,
+  signal?: AbortSignal,
+): Promise<ApiPage<UserHistoryEvent>> {
+  const data = await requestUsers(
+    () =>
+      apiClient.get(`users/${encodeURIComponent(userId)}/history`, {
+        params: query,
+        signal,
+        timeout: 10000,
+        validateStatus: () => true,
+      }),
+    'detail',
+  );
+  return readApiPage(
+    data,
+    query,
+    (value): value is UserHistoryEvent => {
+      if (!value || typeof value !== 'object') return false;
+      const row = value as Record<string, unknown>;
+      return (
+        ['id', 'event_type', 'created_at', 'actor_name'].every(
+          (key) => typeof row[key] === 'string',
+        ) &&
+        Number.isFinite(Date.parse(row.created_at as string)) &&
+        (row.before === null ||
+          (typeof row.before === 'object' && !Array.isArray(row.before))) &&
+        !!row.after &&
+        typeof row.after === 'object' &&
+        !Array.isArray(row.after)
+      );
+    },
     (item) => item.id,
     () => {
       throw new UsersError({ kind: 'invalidResponse', action: 'retry' });

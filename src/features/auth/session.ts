@@ -4,7 +4,11 @@ import { orderedNavigationItems } from '../../app/navigation';
 import { isLoginResponse, login, LoginError } from './loginApi';
 import type { LoginErrorCode } from './loginApi';
 import type { LoginClientType, LoginResponse, LoginUiError } from './types';
-import { apiClient, setAccessTokenProvider } from '../../api/client';
+import {
+  apiClient,
+  setAccessTokenProvider,
+  setSessionInvalidatedHandler,
+} from '../../api/client';
 import {
   exchangeRefreshToken,
   isRefreshTokenResponse,
@@ -17,6 +21,16 @@ import { getMe, isMeResponse } from './meApi';
 import { getStartupStatus, setStartupStatus } from './startupState';
 import { PasswordChangeError, postChangePassword } from './changePasswordApi';
 import type { ChangePasswordRequest } from './types';
+
+export const SESSION_NOTICE_KEY = 'nw-track-session-notice';
+setSessionInvalidatedHandler((reason) => {
+  try {
+    sessionStorage.setItem(SESSION_NOTICE_KEY, reason);
+  } catch {
+    /* Login still proceeds without persistent notice. */
+  }
+  signOut();
+});
 
 export const SESSION_STORAGE_KEY = 'nw-track-session-v2';
 const sessionChangeEvent = 'nw-track-session-change';

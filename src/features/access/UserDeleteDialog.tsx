@@ -96,8 +96,7 @@ export function UserDeleteDialog({
           <Button onClick={onReload}>{t('access.users.reload')}</Button>
         ) : !failure || failure.action === 'retry' ? (
           <Button
-            color="primary"
-            variant="contained"
+            variant="outlined"
             disabled={pending}
             onClick={() => void confirmDelete()}
           >
@@ -106,7 +105,7 @@ export function UserDeleteDialog({
                 ? 'access.users.deleting'
                 : failure
                   ? 'startup.retry'
-                  : 'access.delete',
+                  : 'uatUsers.deactivate',
             )}
           </Button>
         ) : null}

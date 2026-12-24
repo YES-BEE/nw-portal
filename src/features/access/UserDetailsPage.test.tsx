@@ -182,7 +182,11 @@ describe('backend user details', () => {
     expect(apiClient.get).toHaveBeenCalledTimes(1);
     await user.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('Fresh Manager')).toBeVisible();
-    expect(apiClient.get).toHaveBeenCalledTimes(2);
+    expect(
+      vi
+        .mocked(apiClient.get)
+        .mock.calls.filter(([url]) => url === `users/${userResponse.id}`),
+    ).toHaveLength(2);
   });
 
   it('shows permission failures without retrying', async () => {

@@ -1,3 +1,4 @@
+export type PadWorkflow = 'PROCESS_EXECUTION' | 'PREPARATION_DISPATCH';
 import type { ApiPage } from '../../api/collections';
 export interface AccessRoleResponse {
   code: string;
@@ -7,6 +8,7 @@ export interface AccessRoleResponse {
   active: boolean;
   pc_access: boolean;
   pad_access: boolean;
+  pad_workflow?: PadWorkflow | null;
   permissions: string[];
   modules: string[];
 }
@@ -19,6 +21,8 @@ export interface DeleteAccessRoleResponse {
 export interface AccessRoleOptionResponse {
   code: string;
   name: string;
+  pad_access?: boolean;
+  pad_workflow?: PadWorkflow | null;
 }
 
 export type AccessRoleOptionsResponse = ApiPage<AccessRoleOptionResponse>;
@@ -28,6 +32,7 @@ export interface ModuleResponse {
   name: string;
   built_in: boolean;
   active: boolean;
+  description?: string;
 }
 
 export type ModulesResponse = ApiPage<ModuleResponse>;
@@ -43,6 +48,28 @@ export interface UserProcessAssignment {
   stationActive: boolean;
 }
 
+export interface UserStationAssignment {
+  stationId: string;
+  stationNumber: string;
+  stationName: string;
+  stationActive: boolean;
+  stationZero: boolean;
+  allProcesses: boolean;
+  processIds: string[];
+}
+export interface UserStationAssignmentRequest {
+  stationId: string;
+  allProcesses: boolean;
+  processIds: string[];
+}
+export interface UserHistoryEvent {
+  id: string;
+  event_type: string;
+  created_at: string;
+  actor_name: string;
+  before: Record<string, unknown> | null;
+  after: Record<string, unknown>;
+}
 export interface UserResponse {
   id: string;
   username: string;
@@ -54,6 +81,7 @@ export interface UserResponse {
   initial_password_expires_at: string | null;
   role: string | null;
   processAssignments: UserProcessAssignment[];
+  stationAssignments?: UserStationAssignment[];
 }
 
 export interface UserProcessAssignmentRequest {
@@ -68,6 +96,7 @@ export interface CreateUserRequest {
   initialPassword: string;
   role: string;
   processAssignments: UserProcessAssignmentRequest[];
+  stationAssignments?: UserStationAssignmentRequest[];
   status?: UserStatus | null;
 }
 export type CreateUserField = keyof CreateUserRequest;
@@ -104,6 +133,7 @@ export interface SaveAccessRoleRequest {
   modules: string[];
   pcAccess: boolean;
   padAccess: boolean;
+  padWorkflow?: PadWorkflow | null;
 }
 
 export interface CreateAccessRoleRequest extends SaveAccessRoleRequest {
