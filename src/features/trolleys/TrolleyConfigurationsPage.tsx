@@ -41,6 +41,8 @@ import type {
 } from './types';
 import { TrolleyFailureAlert } from './TrolleyFailureAlert';
 import { TrolleyDialog } from './TrolleyDialog';
+import { TrolleyImportDialog } from './TrolleyImportDialog';
+import { TrolleyFleetSummary } from './TrolleyFleetSummary';
 import type { TrolleySelection } from './TrolleyDialog';
 
 type ListState =
@@ -58,6 +60,7 @@ export function TrolleyConfigurationsPage() {
   const [attempt, setAttempt] = useState(0);
   const [selection, setSelection] = useState<TrolleySelection | null>(null);
   const [saved, setSaved] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [nfcSelection, setNfcSelection] = useState<{
     trolley: TrolleyResponse;
     change: TrolleyNfcChange;
@@ -190,15 +193,31 @@ export function TrolleyConfigurationsPage() {
             {t('trolleys.description')}
           </Typography>
         </Box>
-        <Button
-          variant="contained"
-          startIcon={<AddIcon />}
-          disabled={!!selection || !!nfcSelection}
-          onClick={() => open({ mode: 'create' })}
-        >
-          {t('trolleys.create')}
-        </Button>
+        <Stack direction="row" spacing={1}>
+          <Button
+            variant="outlined"
+            disabled={!!selection || !!nfcSelection}
+            onClick={() => setImportOpen(true)}
+          >
+            {t('trolleys.imports.title')}
+          </Button>
+          <Button
+            variant="contained"
+            startIcon={<AddIcon />}
+            disabled={!!selection || !!nfcSelection}
+            onClick={() => open({ mode: 'create' })}
+          >
+            {t('trolleys.create')}
+          </Button>
+        </Stack>
       </Stack>
+      <TrolleyFleetSummary refresh={attempt} />
+      {importOpen && (
+        <TrolleyImportDialog
+          onClose={() => setImportOpen(false)}
+          onSaved={reload}
+        />
+      )}
       {state.status === 'error' && (
         <TrolleyFailureAlert
           failure={state.failure}
