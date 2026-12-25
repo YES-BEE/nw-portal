@@ -19,12 +19,17 @@ export interface StyleResponse {
 export interface StyleDetailsResponse extends StyleResponse {
   total_quantity: number;
 }
+export interface StyleProcessDuration {
+  processId: string;
+  targetDurationSeconds: number | null;
+}
 export interface CreateStyleRequest {
   quantityUnit?: QuantityUnit;
   allocation?: AllocationRequest;
   styleNumber: string;
   description?: string | null;
   processIds?: string[] | null;
+  processes?: StyleProcessDuration[];
   lotCount?: number | null;
   quantity?: number | null;
 }
@@ -32,11 +37,13 @@ export interface UpdateDraftStyleRequest {
   quantityUnit?: QuantityUnit;
   allocation?: AllocationRequest;
   description?: string | null;
-  processIds: string[];
+  processIds?: string[];
+  processes?: StyleProcessDuration[];
   lotCount: number;
   quantity?: number | null;
 }
 export interface StyleRouteProcess {
+  targetDurationSeconds?: number | null;
   processId: string;
   processCode: string;
   sequence: number;
@@ -62,7 +69,8 @@ export interface StyleRevisionHistoryItem {
 export type RevisionScope = 'unstarted' | 'in-progress';
 export interface StyleRevisionRequest {
   description?: string | null;
-  processIds: string[];
+  processIds?: string[];
+  processes?: StyleProcessDuration[];
   quantity?: number | null;
   reason: string;
 }

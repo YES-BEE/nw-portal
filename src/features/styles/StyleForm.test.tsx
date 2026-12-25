@@ -57,7 +57,9 @@ it('creates a style using backend fields and the dragged process order', async (
     {
       styleNumber: 'STY-1001',
       description: 'Denim',
-      processIds: [styleProcessOptions[1].id, styleProcessOptions[0].id],
+      processes: [styleProcessOptions[1].id, styleProcessOptions[0].id].map(
+        (processId) => ({ processId, targetDurationSeconds: null }),
+      ),
       lotCount: 0,
       quantityUnit: 'KG',
     },
@@ -96,11 +98,11 @@ it('creates a style with each repeated process in the selected order', async () 
   expect(apiClient.post).toHaveBeenCalledWith(
     'styles',
     expect.objectContaining({
-      processIds: [
+      processes: [
         styleProcessOptions[0].id,
         styleProcessOptions[0].id,
         styleProcessOptions[1].id,
-      ],
+      ].map((processId) => ({ processId, targetDurationSeconds: null })),
     }),
     expect.anything(),
   );
@@ -119,11 +121,11 @@ it('creates a route that returns to the washing station', async () => {
   expect(apiClient.post).toHaveBeenCalledWith(
     'styles',
     expect.objectContaining({
-      processIds: [
+      processes: [
         styleProcessOptions[0].id,
         styleProcessOptions[1].id,
         styleProcessOptions[0].id,
-      ],
+      ].map((processId) => ({ processId, targetDurationSeconds: null })),
     }),
     expect.anything(),
   );
@@ -151,7 +153,9 @@ it('requires a selected process and displays backend validation failures', async
   expect(apiClient.post).toHaveBeenCalledWith(
     'styles',
     expect.objectContaining({
-      processIds: [styleProcessOptions[0].id, styleProcessOptions[0].id],
+      processes: [styleProcessOptions[0].id, styleProcessOptions[0].id].map(
+        (processId) => ({ processId, targetDurationSeconds: null }),
+      ),
     }),
     expect.anything(),
   );
@@ -193,7 +197,10 @@ it('loads fresh edit data, requires a revision reason and saves using the chosen
     `styles/${styleResponse.id}/revisions/in-progress`,
     {
       description: 'Revised description',
-      processIds: [styleProcessOptions[0].id],
+      processes: [styleProcessOptions[0].id].map((processId) => ({
+        processId,
+        targetDurationSeconds: null,
+      })),
       reason: 'Improve route',
     },
     expect.anything(),
@@ -265,7 +272,7 @@ it('retries failed process lookups instead of showing an empty drag/drop area', 
     expect(screen.getByRole('button', { name: 'Save Style' })).toBeEnabled(),
   );
 });
-it('updates draft description, planned lots, quantity and process IDs without a revision reason', async () => {
+it('updates draft description, planned lots, quantity and process entries without a revision reason', async () => {
   const put = vi
     .spyOn(apiClient, 'put')
     .mockResolvedValue({ status: 200, data: styleResponse });
@@ -292,7 +299,10 @@ it('updates draft description, planned lots, quantity and process IDs without a 
     `styles/${styleResponse.id}`,
     {
       description: 'Updated draft',
-      processIds: [styleProcessOptions[0].id],
+      processes: [styleProcessOptions[0].id].map((processId) => ({
+        processId,
+        targetDurationSeconds: null,
+      })),
       lotCount: 5,
       quantity: null,
       quantityUnit: 'KG',
@@ -353,7 +363,10 @@ it('validates optional per-lot quantity and sends it in the selected revision sc
     `styles/${styleResponse.id}/revisions/unstarted`,
     {
       description: styleResponse.description,
-      processIds: [styleProcessOptions[0].id],
+      processes: [styleProcessOptions[0].id].map((processId) => ({
+        processId,
+        targetDurationSeconds: null,
+      })),
       reason: 'Adjust garment count',
       quantity: 150,
     },
@@ -406,7 +419,10 @@ it('saves the calculator allocation and rejects more than 1000 lots', async () =
     {
       styleNumber: 'PLANNED-01',
       description: '',
-      processIds: [styleProcessOptions[0].id],
+      processes: [styleProcessOptions[0].id].map((processId) => ({
+        processId,
+        targetDurationSeconds: null,
+      })),
       lotCount: 5,
       quantityUnit: 'KG',
       allocation: {
@@ -419,4 +435,83 @@ it('saves the calculator allocation and rejects more than 1000 lots', async () =
     expect.anything(),
   );
   expect(onSaved).toHaveBeenCalledWith(styleResponse.id);
+});
+
+it('stores an independent target for each repeated process occurrence', async () => {
+  const { user, onSaved } = setup();
+  await user.type(
+    await screen.findByRole('textbox', { name: /Style Name/ }),
+    'TIMED-STYLE',
+  );
+  await dragProcessToEnd(user, 'Washing');
+  await dragProcessToEnd(user, 'Washing');
+  const fields = screen.getAllByRole('spinbutton', { name: /Target Duration/ });
+  await user.type(fields[0], '20');
+  await user.type(fields[1], '35');
+  await user.click(screen.getByRole('button', { name: 'Save Style' }));
+  expect(apiClient.post).toHaveBeenCalledWith(
+    'styles',
+    expect.objectContaining({
+      processes: [
+        { processId: styleProcessOptions[0].id, targetDurationSeconds: 1200 },
+        { processId: styleProcessOptions[0].id, targetDurationSeconds: 2100 },
+      ],
+    }),
+    expect.anything(),
+  );
+  expect(onSaved).toHaveBeenCalledOnce();
+});
+it('rejects an invalid step duration before saving a style', async () => {
+  const { user } = setup();
+  await user.type(
+    await screen.findByRole('textbox', { name: /Style Name/ }),
+    'INVALID-TARGET',
+  );
+  await dragProcessToEnd(user, 'Washing');
+  await user.type(
+    screen.getByRole('spinbutton', { name: /Target Duration/ }),
+    '0',
+  );
+  await user.click(screen.getByRole('button', { name: 'Save Style' }));
+  expect(
+    await screen.findByText(
+      'Enter positive minutes, with whole-second precision (minimum 1 second).',
+    ),
+  ).toBeVisible();
+  expect(apiClient.post).not.toHaveBeenCalled();
+});
+it('loads saved per-step targets and sends the same values when revising', async () => {
+  vi.mocked(apiClient.get).mockImplementation(async (url) => ({
+    status: 200,
+    data:
+      url === 'ui/lookups'
+        ? { processes: apiPage(styleProcessOptions, undefined, 20) }
+        : url.endsWith('/derived-route')
+          ? styleRouteResponse.map((entry) => ({
+              ...entry,
+              processes: entry.processes.map((process) => ({
+                ...process,
+                targetDurationSeconds: 125,
+              })),
+            }))
+          : { ...styleResponse, status: 'IN_PRODUCTION' },
+  }));
+  const { user } = setup(styleResponse.id);
+  expect(
+    await screen.findByRole('spinbutton', { name: /Target Duration/ }),
+  ).toHaveValue(125 / 60);
+  await user.type(
+    screen.getByRole('textbox', { name: /Reason/ }),
+    'Confirm target',
+  );
+  await user.click(screen.getByRole('button', { name: 'Save Style' }));
+  expect(apiClient.post).toHaveBeenCalledWith(
+    expect.stringContaining('/revisions/'),
+    expect.objectContaining({
+      processes: [
+        { processId: styleProcessOptions[0].id, targetDurationSeconds: 125 },
+      ],
+    }),
+    expect.anything(),
+  );
 });

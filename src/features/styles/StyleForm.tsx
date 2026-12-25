@@ -1,3 +1,4 @@
+import { durationSeconds, durationMinutes } from './styleDuration';
 import { LotAllocationCalculator } from '../lots/LotAllocationCalculator';
 import {
   allocationPreview,
@@ -32,7 +33,7 @@ import {
   updateDraftStyle,
   stylesFailure,
 } from './stylesApi';
-import { styleProcesses, orderedStyleProcesses } from './styleData';
+import { styleProcesses } from './styleData';
 import { StyleFailureAlert } from './StyleFailureAlert';
 import { useSession } from '../auth/useSession';
 import type {
@@ -100,10 +101,13 @@ export function StyleForm({
             : '',
         );
         setSteps(
-          orderedStyleProcesses(route).map((processId) => ({
-            id: createUuid(),
-            processId,
-          })),
+          route
+            .flatMap((entry) => entry.processes)
+            .map((process) => ({
+              id: createUuid(),
+              processId: process.processId,
+              durationMinutes: durationMinutes(process.targetDurationSeconds),
+            })),
         );
         setLoading(false);
         setLoaded(true);
@@ -119,6 +123,13 @@ export function StyleForm({
   }, [styleId, attempt]);
   useEffect(() => () => pending.current?.abort(), []);
   const selected = steps.map((step) => step.processId);
+  const invalidDurations = steps.some((step) =>
+    Number.isNaN(durationSeconds(step.durationMinutes)),
+  );
+  const processEntries = steps.map((step) => ({
+    processId: step.processId,
+    targetDurationSeconds: durationSeconds(step.durationMinutes),
+  }));
   const available = new Set(options.map((process) => process.id));
   const invalidSteps = selected.map((id) => !available.has(id));
   const draftEdit = !!styleId && source?.status === 'DRAFT';
@@ -144,6 +155,7 @@ export function StyleForm({
       !number.trim() ||
       !steps.length ||
       invalidSteps.some(Boolean) ||
+      invalidDurations ||
       (revisionEdit && (!reason.trim() || !validQuantity)) ||
       ((!styleId || draftEdit) &&
         (!validPlanCount ||
@@ -162,7 +174,7 @@ export function StyleForm({
           styleId,
           {
             description: description.trim(),
-            processIds: selected,
+            processes: processEntries,
             lotCount: hasAllocation ? preview.quantities.length : countValue,
             quantity: hasAllocation
               ? null
@@ -185,7 +197,7 @@ export function StyleForm({
           scope,
           {
             description: description.trim(),
-            processIds: selected,
+            processes: processEntries,
             reason: reason.trim(),
             ...(quantity.trim() ? { quantity: quantityValue } : {}),
           },
@@ -197,7 +209,7 @@ export function StyleForm({
           {
             styleNumber: number.trim(),
             description: description.trim(),
-            processIds: selected,
+            processes: processEntries,
             lotCount: hasAllocation ? preview.quantities.length : countValue,
             ...(allocation.quantityUnit
               ? { quantityUnit: allocation.quantityUnit }
@@ -350,6 +362,7 @@ export function StyleForm({
             processes={styleProcesses(options)}
             errors={submitted ? invalidSteps : []}
             requiredError={submitted && !steps.length}
+            showDurationErrors={submitted}
             onChange={(value) => {
               if (!saving) setSteps(value);
             }}

@@ -270,7 +270,7 @@ export function ProcessForm({
         await onUpdate(
           {
             ...body,
-            targetDurationSeconds: source.target_duration_seconds,
+            targetDurationSeconds: source.target_duration_seconds ?? null,
             devices: body.devices.map((device, index) => {
               const existing = existingDevices.get(
                 normalized.devices[index].id,

@@ -16,6 +16,7 @@ const statuses = [
   'CANCELLED',
 ] as const;
 const locations = [
+  'REMOVED',
   'TRANSIT',
   'TROLLEY',
   'PROCESS_AREA',

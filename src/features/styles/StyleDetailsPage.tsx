@@ -163,6 +163,9 @@ function StyleDetails({
           {state.route.length ? (
             <LotRouteStepper
               processIds={orderedStyleProcesses(state.route)}
+              targetDurations={state.route.flatMap((entry) =>
+                entry.processes.map((process) => process.targetDurationSeconds),
+              )}
               processes={styleProcesses([
                 ...state.options,
                 ...state.route.flatMap((entry) =>

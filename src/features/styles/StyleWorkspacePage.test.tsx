@@ -105,7 +105,10 @@ it('creates a backend style and navigates to the returned UUID', async () => {
     'styles',
     expect.objectContaining({
       styleNumber: 'STY-1001',
-      processIds: [styleProcessOptions[0].id],
+      processes: [styleProcessOptions[0].id].map((processId) => ({
+        processId,
+        targetDurationSeconds: null,
+      })),
     }),
     expect.anything(),
   );

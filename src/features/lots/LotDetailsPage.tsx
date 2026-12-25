@@ -10,6 +10,7 @@ import { usePageMetadata } from '../../app/usePageMetadata';
 import { formatDateTime } from '../../utils/formatDateTime';
 import { getLot, lotsFailure } from './lotsApi';
 import { LotFailureAlert } from './LotFailureAlert';
+import { LotAdministrationPanel } from './LotAdministrationPanel';
 import { LotCancelDialog } from './LotCancelDialog';
 import { LotJourneyPanel } from './LotJourneyPanel';
 import { formatQuantity } from './lotAllocation';
@@ -164,11 +165,14 @@ function LotDetails({ lotId }: { lotId?: string }) {
                   )}
                 </Button>
               )}
-              <Button variant="contained" onClick={() => setCancelling(true)}>
-                {t('lots.cancel')}
-              </Button>
             </Stack>
           )}
+          <LotAdministrationPanel
+            key={`administration-${attempt}`}
+            lot={lot}
+            onCancel={() => setCancelling(true)}
+            onSaved={reload}
+          />
           <LotJourneyPanel key={attempt} lotId={lot.id} />
           {mapping && (
             <LotTrolleyDialog

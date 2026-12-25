@@ -11,6 +11,8 @@ export interface LotResponse {
   original_quantity?: number | null;
   group_id?: string | null;
   group_reference?: string | null;
+  cancellation_reason?: string | null;
+  cancelled_at?: string | null;
   status: string;
   current_route_sequence: number | null;
   current_location_type: string | null;

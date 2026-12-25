@@ -315,3 +315,24 @@ it('replaces the entire drag/drop area with guidance when no processes are avail
     screen.queryByRole('button', { name: /Drag / }),
   ).not.toBeInTheDocument();
 });
+
+it('keeps duration attached to its occurrence when reordered', async () => {
+  const user = userEvent.setup(),
+    onChange = vi.fn();
+  renderWithProviders(
+    <Editor
+      initial={[
+        { id: 'a', processId: 'demo-1', durationMinutes: '20' },
+        { id: 'b', processId: 'demo-1', durationMinutes: '35' },
+      ]}
+      onChange={onChange}
+    />,
+  );
+  const handles = screen.getAllByRole('button', { name: /Drag Step/ });
+  handles[1].focus();
+  await user.keyboard('[Space][ArrowUp][Space]');
+  await waitFor(() => expect(onChange).toHaveBeenCalled());
+  expect(
+    onChange.mock.lastCall![0].map((step: ProcessStep) => step.durationMinutes),
+  ).toEqual(['35', '20']);
+});

@@ -83,7 +83,7 @@ export function parseStylesFailure(
     }
     if (!fieldErrors.processIds) {
       const messages = Object.entries(fields)
-        .filter(([key]) => /^processIds\[\d+\]/.test(key))
+        .filter(([key]) => /^process(?:Ids|es)\[\d+\]/.test(key))
         .map(([, value]) => safeApiText(value))
         .filter((value): value is string => !!value);
       if (messages.length)
@@ -169,6 +169,10 @@ function isRouteProcess(value: unknown): value is StyleRouteProcess {
   if (!value || typeof value !== 'object') return false;
   const row = value as Record<string, unknown>;
   return (
+    (row.targetDurationSeconds == null ||
+      (Number.isSafeInteger(row.targetDurationSeconds) &&
+        Number(row.targetDurationSeconds) > 0 &&
+        Number(row.targetDurationSeconds) <= 2147483647)) &&
     ['processId', 'processCode', 'stationId', 'stationCode'].every((key) =>
       text(row[key]),
     ) &&

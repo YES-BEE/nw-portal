@@ -195,3 +195,35 @@ it.each([0, 24])(
     ).not.toBeInTheDocument();
   },
 );
+
+it('shows the saved target separately for repeated process occurrences', async () => {
+  vi.mocked(apiClient.get).mockImplementation(async (url) => ({
+    status: 200,
+    data:
+      url === 'ui/lookups'
+        ? { processes: apiPage(styleProcessOptions, undefined, 20) }
+        : url.endsWith('/derived-route')
+          ? [
+              {
+                ...styleRouteResponse[0],
+                processes: [
+                  {
+                    ...styleRouteResponse[0].processes[0],
+                    targetDurationSeconds: 1200,
+                  },
+                  {
+                    ...styleRouteResponse[0].processes[0],
+                    sequence: 2,
+                    targetDurationSeconds: 2100,
+                  },
+                ],
+              },
+            ]
+          : url.endsWith('/revisions')
+            ? apiPage([], undefined, 10)
+            : styleResponse,
+  }));
+  setup();
+  expect(await screen.findByText('20 min')).toBeVisible();
+  expect(screen.getByText('35 min')).toBeVisible();
+});

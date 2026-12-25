@@ -72,6 +72,9 @@
     }
   },
   "styles": {
+    "targetDurationMinutes": "Target Duration (minutes)",
+    "targetDurationHint": "Optional target for this step in this style. Repeated steps can have different targets.",
+    "targetDurationInvalid": "Enter positive minutes, with whole-second precision (minimum 1 second).",
     "pageDescription": "Manage styles and their ordered process routes.",
     "ownDescription": "Create styles and view the styles available to your account.",
     "existing": "Existing Styles",
@@ -1021,6 +1024,26 @@
     }
   },
   "lots": {
+    "administration": {
+      "cancelledTitle": "Cancelled lot",
+      "resourcesHeld": "Resources remain occupied. Confirm removal only after the garments have physically been removed.",
+      "noResources": "No trolley, storage unit or machine is currently allocated.",
+      "legacyCancellation": "This older cancellation has no saved workflow state and the lot cannot be safely reactivated.",
+      "confirmRemoval": "Confirm removal",
+      "resume": "Reactivate lot",
+      "resumeHint": "Reactivation removes the cancellation and retains the same lot number and history. It does not restart processing. The operator uses Resume process in NW PAD when ready, or Start if a new start is required after machine removal.",
+      "routeChanged": "The recipe changed during cancellation. Review the latest remaining route below.",
+      "remainingRoute": "Remaining route",
+      "station": "Station",
+      "process": "Process",
+      "physicalLocation": "Recorded physical location",
+      "locationUnknown": "Lot reactivation is blocked until a reliable physical location is recorded.",
+      "locationHint": "Verify that the garments are at this recorded location. Reactivation saves this location automatically and does not record a move or arrival at another station.",
+      "verified": "I have verified the physical location, current quantity and remaining route.",
+      "verificationRequired": "Verify the location, quantity and route before reactivating the lot.",
+      "removalHint": "Select only resources that have physically been emptied. Confirmation makes them available immediately. The lot remains cancelled.",
+      "resourceRequired": "Select at least one resource that has been physically emptied."
+    },
     "progress": "Progress",
     "progressDescription": "{{percent}}% complete; {{completed}} of {{total}} processes completed or skipped",
     "title": "Lot Management",
@@ -1055,6 +1078,7 @@
       "empty": "No trolleys are available. Try again after a trolley becomes available.",
       "required": "Select an available trolley.",
       "assignTitle": "Assign trolley to {{number}}",
+      "physicalLoading": "Use this action only to record garments already physically loaded onto this trolley. A trolley occupied by another lot cannot be selected.",
       "unassignTitle": "Unassign trolley from {{number}}",
       "unassignMessage": "Unassign trolley {{trolley}} from lot {{number}}?",
       "reloadLot": "Reload lot details"
@@ -1079,16 +1103,16 @@
     "quantityReasonRequired": "Enter a reason for the quantity change (up to 500 characters).",
     "saveQuantity": "Save Quantity",
     "quantitySaved": "Lot quantity updated.",
-    "cancel": "Delete lot",
-    "cancelNamed": "Delete lot {{number}}",
-    "cancelTitle": "Delete lot?",
-    "cancelMessage": "Delete {{number}}? Its trolley and storage assignments will be released.",
+    "cancel": "Cancel lot",
+    "cancelNamed": "Cancel lot {{number}}",
+    "cancelTitle": "Cancel lot?",
+    "cancelMessage": "Cancel {{number}}? Unfinished steps will be suspended. Occupied resources remain allocated until physical removal is explicitly confirmed.",
     "reason": "Reason",
-    "reasonPlaceholder": "Enter the reason for deleting this lot",
+    "reasonPlaceholder": "Explain the reason for cancellation",
     "reasonRequired": "Enter a reason for deletion.",
     "close": "Close",
     "saving": "Saving...",
-    "cancelled": "Lot deleted.",
+    "cancelled": "Lot cancelled.",
     "createdAt": "Created At",
     "completedAt": "Completed At",
     "detailsTitle": "Lot Details",
@@ -1107,15 +1131,16 @@
       "IN_PROCESS": "In Process",
       "READY_FOR_DISPATCH": "Ready for Dispatch",
       "COMPLETED": "Completed",
-      "CANCELLED": "Deleted"
+      "CANCELLED": "Cancelled"
     },
     "locationValues": {
+      "REMOVED": "Removed",
       "TRANSIT": "In Transit",
       "TROLLEY": "Trolley",
       "PROCESS_AREA": "Process Area",
       "STORAGE": "Storage",
       "COMPLETED": "Completed",
-      "CANCELLED": "Deleted"
+      "CANCELLED": "Cancelled"
     },
     "failures": {
       "authentication": "Sign in again to continue.",

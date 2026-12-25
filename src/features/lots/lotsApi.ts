@@ -1,3 +1,4 @@
+import type { LotAdministration } from './administrationTypes';
 import type { LotJourney, LotLookupResult } from './journeyTypes';
 import { allocationPreview } from './lotAllocation';
 import axios, { type AxiosResponse } from 'axios';
@@ -464,4 +465,88 @@ export async function findLots(
   )
     return invalid();
   return items as LotLookupResult[];
+}
+
+export async function getLotAdministration(
+  id: string,
+  signal?: AbortSignal,
+): Promise<LotAdministration> {
+  const data = await request(() =>
+    apiClient.get<unknown>(
+      `lots/${encodeURIComponent(id)}/administration`,
+      options(signal),
+    ),
+  );
+  if (!data || typeof data !== 'object') return invalid();
+  const value = data as LotAdministration;
+  if (
+    !value.permissions ||
+    !['cancel', 'resume', 'confirmRemoval'].every(
+      (key) =>
+        typeof value.permissions[key as keyof typeof value.permissions] ===
+        'boolean',
+    ) ||
+    !integer(value.lotVersion) ||
+    !integer(value.styleVersion) ||
+    typeof value.routeChanged !== 'boolean' ||
+    !value.recordedLocation ||
+    typeof value.recordedLocation.known !== 'boolean' ||
+    !text(value.recordedLocation.type) ||
+    !text(value.recordedLocation.name) ||
+    (value.recordedLocation.known && !text(value.recordedLocation.id)) ||
+    !Array.isArray(value.resources) ||
+    !value.resources.every((r) => text(r.id) && text(r.type) && text(r.name)) ||
+    !Array.isArray(value.remainingRoute) ||
+    !Array.isArray(value.completedWork) ||
+    ![...value.remainingRoute, ...value.completedWork].every(
+      (r) => text(r.process_name) && text(r.station_name),
+    ) ||
+    !(
+      value.cancellation === null ||
+      (text(value.cancellation?.reason) &&
+        date(value.cancellation?.cancelled_at))
+    )
+  )
+    return invalid();
+  return value;
+}
+export async function confirmLotRemoval(
+  id: string,
+  body: { resourceIds: string[]; version: number; reason: string },
+  signal?: AbortSignal,
+): Promise<LotResponse> {
+  return single(
+    await request(() =>
+      apiClient.post<unknown>(
+        `lots/${encodeURIComponent(id)}/confirm-removal`,
+        body,
+        options(signal),
+      ),
+    ),
+    id,
+  );
+}
+export async function resumeLotProduction(
+  id: string,
+  body: {
+    version: number;
+    styleVersion: number;
+    quantity: number | null;
+    confirmed: boolean;
+    reason: string;
+  },
+  signal?: AbortSignal,
+): Promise<LotResponse> {
+  const lot = single(
+    await request(() =>
+      apiClient.post<unknown>(
+        `lots/${encodeURIComponent(id)}/resume-production`,
+        body,
+        options(signal),
+      ),
+    ),
+    id,
+  );
+  if (['CANCELLED', 'COMPLETED'].includes(lot.status)) return invalid();
+  return lot;
 }

@@ -1,3 +1,4 @@
+import { durationLabel } from './styleDuration';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -15,6 +16,7 @@ import type { ProcessConfiguration } from '../processes/types';
 
 export function LotRouteStepper({
   processIds,
+  targetDurations,
   processes,
   lots,
   title,
@@ -23,6 +25,7 @@ export function LotRouteStepper({
   description,
 }: {
   processIds: string[];
+  targetDurations?: (number | null | undefined)[];
   processes: ProcessConfiguration[];
   lots: number;
   title?: string;
@@ -149,6 +152,16 @@ export function LotRouteStepper({
                   }}
                 >
                   {name}
+                  {Number.isFinite(targetDurations?.[index]) &&
+                    targetDurations![index]! > 0 && (
+                      <Typography
+                        component="span"
+                        variant="caption"
+                        sx={{ display: 'block', fontWeight: 400 }}
+                      >
+                        {durationLabel(targetDurations![index]!)}
+                      </Typography>
+                    )}
                 </StepLabel>
               </Step>
             );

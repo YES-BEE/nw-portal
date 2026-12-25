@@ -25,7 +25,8 @@ import {
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
-import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined';
+import CancelOutlinedIcon from '@mui/icons-material/CancelOutlined';
+import { useSession } from '../auth/useSession';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import { LotQuantityDialog } from './LotQuantityDialog';
 import LinkIcon from '@mui/icons-material/Link';
@@ -70,6 +71,12 @@ function LotWorkspace({
 }) {
   const { t } = useTranslation('translation');
   const navigate = useNavigate();
+  const role = useSession()?.user.role;
+  const canCancel =
+    !!role &&
+    ['NW', 'ADMIN_IT', 'PRODUCTION_MANAGER', 'STYLE_CONFIGURATOR'].includes(
+      role,
+    );
   const labels = useLotLabels();
   const load = useCallback(
     (query: LotsQuery, signal?: AbortSignal) =>
@@ -153,9 +160,9 @@ function LotWorkspace({
   const styles = lookup.status === 'ready' ? lookup.styles : [];
   const items =
     list.state.status === 'ready'
-      ? list.state.data.items
-          .filter((lot) => lot.status !== 'CANCELLED')
-          .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
+      ? list.state.data.items.sort(
+          (a, b) => Date.parse(b.created_at) - Date.parse(a.created_at),
+        )
       : [];
   return (
     <>
@@ -417,23 +424,24 @@ function LotWorkspace({
                           <VisibilityOutlinedIcon fontSize="small" />
                         </IconButton>
                       </Tooltip>
-                      {!['COMPLETED', 'CANCELLED'].includes(lot.status) && (
-                        <Tooltip title={t('lots.cancel')}>
-                          <Box component="span">
-                            <IconButton
-                              size="small"
-                              color="error"
-                              disabled={busy}
-                              aria-label={t('lots.cancelNamed', {
-                                number: lot.lot_number,
-                              })}
-                              onClick={() => setCancelling(lot)}
-                            >
-                              <DeleteOutlinedIcon fontSize="small" />
-                            </IconButton>
-                          </Box>
-                        </Tooltip>
-                      )}
+                      {canCancel &&
+                        !['COMPLETED', 'CANCELLED'].includes(lot.status) && (
+                          <Tooltip title={t('lots.cancel')}>
+                            <Box component="span">
+                              <IconButton
+                                size="small"
+                                color="error"
+                                disabled={busy}
+                                aria-label={t('lots.cancelNamed', {
+                                  number: lot.lot_number,
+                                })}
+                                onClick={() => setCancelling(lot)}
+                              >
+                                <CancelOutlinedIcon fontSize="small" />
+                              </IconButton>
+                            </Box>
+                          </Tooltip>
+                        )}
                     </Stack>
                   </TableCell>
                 </TableRow>

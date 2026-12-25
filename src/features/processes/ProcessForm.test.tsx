@@ -90,3 +90,17 @@ describe('process editor callbacks', () => {
     expect(onCreate).not.toHaveBeenCalled();
   });
 });
+
+it('captures duration in the style recipe rather than process configuration', () => {
+  renderWithProviders(
+    <ProcessForm
+      initial={sampleProcesses[0]}
+      editing={false}
+      onCreate={vi.fn()}
+      onClose={vi.fn()}
+    />,
+  );
+  expect(
+    screen.queryByRole('spinbutton', { name: /Target Duration/ }),
+  ).not.toBeInTheDocument();
+});

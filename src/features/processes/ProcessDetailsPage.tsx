@@ -146,15 +146,6 @@ function ProcessDetails({ processId }: { processId: string | undefined }) {
                 label: t('processes.statusColumn'),
                 value: t(record.active ? 'access.active' : 'access.inactive'),
               },
-              {
-                label: t('processes.targetDuration'),
-                value:
-                  record.target_duration_seconds === null
-                    ? ''
-                    : t('processes.durationSeconds', {
-                        count: record.target_duration_seconds,
-                      }),
-              },
               ...(record.nfcMode === 'PROCESS'
                 ? [
                     {

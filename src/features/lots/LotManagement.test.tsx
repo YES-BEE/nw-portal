@@ -16,11 +16,24 @@ import { LotDetailsPage } from './LotDetailsPage';
 import { LotForm } from './LotForm';
 import { LotCancelDialog } from './LotCancelDialog';
 
+vi.mock('../auth/useSession', () => ({
+  useSession: () => ({ user: { role: 'PRODUCTION_MANAGER' } }),
+}));
 beforeEach(() => {
   vi.spyOn(apiClient, 'get').mockImplementation(async (url) => ({
     status: 200,
-    data:
-      url === 'ui/lookups'
+    data: url.endsWith('/administration')
+      ? {
+          permissions: { cancel: true, resume: true, confirmRemoval: true },
+          resources: [],
+          cancellation: null,
+          lotVersion: 0,
+          styleVersion: 0,
+          routeChanged: false,
+          remainingRoute: [],
+          completedWork: [],
+        }
+      : url === 'ui/lookups'
         ? { styles: apiPage([lotStyleOption], undefined, 20) }
         : url.endsWith('/journey')
           ? {
@@ -329,13 +342,13 @@ it('requires a cancellation reason and keeps the backend completed-lot error vis
       onCancelled={onCancelled}
     />,
   );
-  await user.click(screen.getByRole('button', { name: 'Delete lot' }));
+  await user.click(screen.getByRole('button', { name: 'Cancel lot' }));
   expect(apiClient.post).not.toHaveBeenCalled();
   await user.type(
     screen.getByRole('textbox', { name: /Reason/ }),
     ' Order withdrawn ',
   );
-  await user.click(screen.getByRole('button', { name: 'Delete lot' }));
+  await user.click(screen.getByRole('button', { name: 'Cancel lot' }));
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'A completed Lot cannot be cancelled',
   );
@@ -347,11 +360,11 @@ it('requires a cancellation reason and keeps the backend completed-lot error vis
   );
   expect(onCancelled).not.toHaveBeenCalled();
 });
-it('refreshes the list after deletion and hides the cancelled lot', async () => {
+it('refreshes the list after cancellation and keeps the cancelled lot visible', async () => {
   const user = userEvent.setup();
   renderList();
   await user.click(
-    await screen.findByRole('button', { name: 'Delete lot LOT-001' }),
+    await screen.findByRole('button', { name: 'Cancel lot LOT-001' }),
   );
   await user.type(
     screen.getByRole('textbox', { name: /Reason/ }),
@@ -364,16 +377,16 @@ it('refreshes the list after deletion and hides the cancelled lot', async () => 
         ? { styles: apiPage([lotStyleOption], undefined, 20) }
         : apiPage([{ ...lotResponse, status: 'CANCELLED' }], undefined, 10),
   }));
-  await user.click(screen.getByRole('button', { name: 'Delete lot' }));
-  expect(await screen.findByText('No lots found.')).toBeVisible();
+  await user.click(screen.getByRole('button', { name: 'Cancel lot' }));
   expect(
-    screen.queryByRole('rowheader', { name: 'LOT-001' }),
-  ).not.toBeInTheDocument();
+    await screen.findByRole('rowheader', { name: 'LOT-001' }),
+  ).toBeVisible();
+  expect(screen.getByText('Cancelled')).toBeVisible();
   expect(
-    screen.queryByRole('button', { name: 'Delete lot LOT-001' }),
+    screen.queryByRole('button', { name: 'Cancel lot LOT-001' }),
   ).not.toBeInTheDocument();
 });
-it('hides cancelled lots on later pages and preserves navigation through empty pages', async () => {
+it('keeps cancelled lots visible across pages', async () => {
   vi.mocked(apiClient.get).mockImplementation(async (url, config) => ({
     status: 200,
     data:
@@ -407,10 +420,11 @@ it('hides cancelled lots on later pages and preserves navigation through empty p
   const user = userEvent.setup();
   renderList();
   await screen.findByRole('rowheader', { name: 'LOT-001' });
-  expect(screen.getAllByRole('rowheader')).toHaveLength(1);
+  expect(screen.getAllByRole('rowheader')).toHaveLength(10);
   await user.click(screen.getByRole('button', { name: 'Go to next page' }));
-  expect(await screen.findByText('No lots found.')).toBeVisible();
-  expect(screen.queryByText('HIDDEN-LAST')).not.toBeInTheDocument();
+  expect(
+    await screen.findByRole('rowheader', { name: 'HIDDEN-LAST' }),
+  ).toBeVisible();
   await user.click(screen.getByRole('button', { name: 'Go to previous page' }));
   expect(
     await screen.findByRole('rowheader', { name: 'LOT-001' }),

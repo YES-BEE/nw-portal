@@ -122,6 +122,9 @@ export function LotTrolleyDialog({
           </DialogContentText>
         ) : (
           <>
+            <DialogContentText sx={{ mb: 2 }}>
+              {t('lots.trolley.physicalLoading')}
+            </DialogContentText>
             {lookup.status === 'loading' && (
               <CircularProgress size={28} aria-label={t('common.loading')} />
             )}

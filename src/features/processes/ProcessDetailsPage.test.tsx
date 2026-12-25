@@ -74,7 +74,7 @@ describe('backend process details', () => {
     expect(screen.getByText('03')).toBeVisible();
     expect(screen.getByText('Yes')).toBeVisible();
     expect(screen.getByText('Active')).toBeVisible();
-    expect(screen.getByText('120 seconds')).toBeVisible();
+    expect(screen.queryByText('Target Duration')).not.toBeInTheDocument();
     expect(screen.queryByText(detail.id)).not.toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'Save Process' }),

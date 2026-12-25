@@ -1,3 +1,4 @@
+import { durationSeconds } from './styleDuration';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { createUuid } from '../../utils/createUuid';
@@ -29,6 +30,7 @@ import {
   Box,
   Chip,
   FormHelperText,
+  TextField,
   IconButton,
   Paper,
   Stack,
@@ -79,6 +81,7 @@ const sequenceKeyboardCoordinates: KeyboardCoordinateGetter = (event, args) => {
 };
 
 export interface ProcessStep {
+  durationMinutes?: string;
   id: string;
   processId: string;
 }
@@ -88,12 +91,14 @@ function ProcessSequenceContent({
   processes,
   errors,
   requiredError,
+  showDurationErrors = false,
   onChange,
 }: {
   steps: ProcessStep[];
   processes: ProcessConfiguration[];
   errors: boolean[];
   requiredError: boolean;
+  showDurationErrors?: boolean;
   onChange: (steps: ProcessStep[]) => void;
 }) {
   const { t } = useTranslation('translation');
@@ -354,6 +359,57 @@ function ProcessSequenceContent({
                             </IconButton>
                           </Tooltip>
                         </Stack>
+                        <TextField
+                          size="small"
+                          fullWidth
+                          type="number"
+                          label={t('styles.targetDurationMinutes')}
+                          value={step.durationMinutes ?? ''}
+                          error={
+                            showDurationErrors &&
+                            Number.isNaN(durationSeconds(step.durationMinutes))
+                          }
+                          helperText={
+                            showDurationErrors &&
+                            Number.isNaN(durationSeconds(step.durationMinutes))
+                              ? t('styles.targetDurationInvalid')
+                              : t('styles.targetDurationHint')
+                          }
+                          slotProps={{
+                            htmlInput: {
+                              min: 1 / 60,
+                              max: 2147483647 / 60,
+                              step: 'any',
+                              'aria-label': `${t('styles.targetDurationMinutes')} — ${label}`,
+                            },
+                          }}
+                          onChange={(event) =>
+                            onChange(
+                              steps.map((item) =>
+                                item.id === step.id
+                                  ? {
+                                      ...item,
+                                      durationMinutes: event.target.value,
+                                    }
+                                  : item,
+                              ),
+                            )
+                          }
+                          sx={{
+                            mt: 2,
+                            maxWidth: 280,
+                            '& .MuiOutlinedInput-root.MuiInputBase-sizeSmall': {
+                              height: 40,
+                              bgcolor: '#fff',
+                              fontSize: 13,
+                            },
+                            '& .MuiInputLabel-root': { fontSize: 13 },
+                            '& .MuiFormHelperText-root': {
+                              fontSize: 11,
+                              lineHeight: 1.35,
+                            },
+                          }}
+                        />
                         {errors[index] && (
                           <FormHelperText
                             id={`sequence-step-error-${step.id}`}
@@ -380,6 +436,9 @@ function ProcessSequenceContent({
             <LotRouteStepper
               title={t('styles.sequenceOverview')}
               processIds={steps.map((step) => step.processId)}
+              targetDurations={steps.map((step) =>
+                durationSeconds(step.durationMinutes),
+              )}
               processes={processes}
               lots={1}
               description={t('styles.routePreviewHint')}
