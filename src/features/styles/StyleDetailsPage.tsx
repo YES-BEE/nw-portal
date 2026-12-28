@@ -19,7 +19,11 @@ import { StyleFailureAlert } from './StyleFailureAlert';
 import { StyleRevisionHistory } from './StyleRevisionHistory';
 import { useSession } from '../auth/useSession';
 import { LotRouteStepper } from './LotRouteStepper';
-import { styleProcesses, orderedStyleProcesses } from './styleData';
+import {
+  styleProcesses,
+  orderedStyleProcesses,
+  styleDisplayQuantity,
+} from './styleData';
 import type {
   StyleMode,
   StyleDetailsResponse,
@@ -62,6 +66,7 @@ function StyleDetails({
   );
   const [attempt, setAttempt] = useState(0);
   const record = state.status === 'ready' ? state.style : null;
+  const quantity = record ? styleDisplayQuantity(record) : null;
   usePageMetadata(
     t('access.pageTitle', {
       title: record?.style_number || t('styles.details'),
@@ -133,11 +138,15 @@ function StyleDetails({
                 value: String(state.style.lot_count),
               },
               {
-                label: t('styles.totalQuantity'),
-                value: formatQuantity(
-                  state.style.total_quantity,
-                  state.style.quantity_unit,
+                label: t(
+                  state.style.status === 'DRAFT'
+                    ? 'styles.plannedTotalQuantity'
+                    : 'styles.totalQuantity',
                 ),
+                value:
+                  quantity === null
+                    ? t('styles.quantityNotProvided')
+                    : formatQuantity(quantity, state.style.quantity_unit),
               },
 
               {

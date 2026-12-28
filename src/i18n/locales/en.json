@@ -94,6 +94,8 @@
     "draftFormDescription": "Update the description, process sequence, planned lots, and quantity per lot before releasing this draft style for production.",
     "plannedLots": "Planned Lots",
     "totalQuantity": "Total Quantity",
+    "plannedTotalQuantity": "Planned total quantity",
+    "quantityNotProvided": "Not provided",
     "draftOnly": "Only draft styles can be edited. This style has already been released.",
     "plannedLotsPlaceholder": "Enter the number of lots to create on release",
     "plannedLotsHint": "Optional. These lots are created when the style is released. Enter 0 to create them later.",
