@@ -38,6 +38,22 @@ beforeEach(() => {
 });
 
 describe('backend role module choices', () => {
+  it('displays Step Configuration while saving the existing process module key', async () => {
+    const user = userEvent.setup();
+    const { onSave } = setup({ ...initial, name: 'Step administrator' });
+    await user.click(
+      await screen.findByRole('checkbox', { name: 'Step Configuration' }),
+    );
+    expect(
+      screen.queryByRole('checkbox', { name: 'Process Configurations' }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Save Role' }));
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ modules: ['process'] }),
+      expect.any(AbortSignal),
+    );
+  });
+
   it('uses backend names and keys including custom modules when creating a role', async () => {
     vi.mocked(apiClient.get).mockResolvedValue({
       status: 200,

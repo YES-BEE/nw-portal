@@ -310,9 +310,7 @@ export function LotJourneyPanel({ lotId }: { lotId: string }) {
                   </TableCell>
                   <TableCell sx={{ textDecoration: 'line-through' }}>
                     {String(
-                      step.process_name ??
-                        step.process_id ??
-                        'Historical step',
+                      step.process_name ?? step.process_id ?? 'Historical step',
                     )}
                   </TableCell>
                   <TableCell>

@@ -255,12 +255,16 @@ export function RoleManagementPage() {
                                 size="small"
                                 variant="outlined"
                                 label={
-                                  moduleCatalog.find(
-                                    (module) => module.key === key,
-                                  )?.name ??
-                                  (moduleKeys.includes(key as ModuleKey)
-                                    ? t(`access.modules.${key as ModuleKey}`)
-                                    : key)
+                                  key === 'process'
+                                    ? t('navigation.processes')
+                                    : (moduleCatalog.find(
+                                        (module) => module.key === key,
+                                      )?.name ??
+                                      (moduleKeys.includes(key as ModuleKey)
+                                        ? t(
+                                            `access.modules.${key as ModuleKey}`,
+                                          )
+                                        : key))
                                 }
                               />
                             </Tooltip>

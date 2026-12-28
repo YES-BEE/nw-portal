@@ -366,9 +366,7 @@ it('replaces the entire drag/drop area with guidance when no processes are avail
       onChange={vi.fn()}
     />,
   );
-  expect(screen.getByRole('alert')).toHaveTextContent(
-    'No processes are available',
-  );
+  expect(screen.getByRole('alert')).toHaveTextContent('No steps are available');
   expect(
     screen.queryByRole('region', { name: 'Scrollable production sequence' }),
   ).not.toBeInTheDocument();
