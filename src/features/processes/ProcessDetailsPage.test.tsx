@@ -77,9 +77,9 @@ describe('backend process details', () => {
     expect(screen.queryByText('Target Duration')).not.toBeInTheDocument();
     expect(screen.queryByText(detail.id)).not.toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: 'Save Process' }),
+      screen.queryByRole('button', { name: 'Save Step' }),
     ).not.toBeInTheDocument();
-    await user.click(screen.getByRole('link', { name: 'Back to Processes' }));
+    await user.click(screen.getByRole('link', { name: 'Back to Steps' }));
     expect(
       await screen.findByRole('rowheader', { name: /Washing/ }),
     ).toBeVisible();
@@ -131,7 +131,7 @@ describe('backend process details', () => {
     );
     setup();
     expect(screen.getByRole('status')).toHaveTextContent(
-      'Loading process details...',
+      'Loading step details...',
     );
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     await act(async () => resolve({ status: 200, data: processResponse }));
@@ -157,7 +157,7 @@ describe('backend process details', () => {
         status: 200,
         data: apiPage(processesResponse, undefined, 10),
       });
-      await user.click(screen.getByRole('link', { name: 'Back to Processes' }));
+      await user.click(screen.getByRole('link', { name: 'Back to Steps' }));
       await screen.findByRole('rowheader', { name: /Washing/ });
     },
   );

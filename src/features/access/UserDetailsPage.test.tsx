@@ -80,7 +80,7 @@ describe('backend user details', () => {
   it('shows every assignment and process and station statuses without a shift column', async () => {
     setup();
     const table = await screen.findByRole('table', {
-      name: 'Assigned Processes',
+      name: 'Assigned Steps',
     });
     const washing = within(table)
       .getByRole('rowheader', { name: 'Washing' })
@@ -118,7 +118,7 @@ describe('backend user details', () => {
       },
     });
     setup();
-    expect(await screen.findByText('No processes assigned.')).toBeVisible();
+    expect(await screen.findByText('No steps assigned.')).toBeVisible();
     expect(screen.getByText('No role assigned')).toBeVisible();
     expect(screen.getByText('Not provided')).toBeVisible();
     expect(screen.getByText('Inactive')).toBeVisible();
@@ -137,11 +137,11 @@ describe('backend user details', () => {
     ).toBeVisible();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
     expect(
-      screen.queryByText('No processes assigned.'),
+      screen.queryByText('No steps assigned.'),
     ).not.toBeInTheDocument();
     await act(async () => resolve({ status: 200, data: detail }));
     expect(
-      screen.getByRole('table', { name: 'Assigned Processes' }),
+      screen.getByRole('table', { name: 'Assigned Steps' }),
     ).toBeVisible();
   });
 

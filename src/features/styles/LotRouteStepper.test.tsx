@@ -8,7 +8,7 @@ import { LotRouteStepper } from './LotRouteStepper';
 afterEach(() => vi.unstubAllGlobals());
 
 describe('lot route stepper', () => {
-  it('shows check circles and process names without station labels in vertical view', () => {
+  it('shows check circles, process names and station numbers in vertical view', () => {
     const { container } = renderWithProviders(
       <LotRouteStepper
         processIds={['demo-2', 'demo-1', 'demo-2']}
@@ -23,7 +23,9 @@ describe('lot route stepper', () => {
       'Step 2: Lot Preparation',
       'Step 3: Washing',
     ]);
-    expect(within(route).queryByText(/Station/)).not.toBeInTheDocument();
+    expect(within(steps[0]).getByText('Station 03')).toBeVisible();
+    expect(within(steps[1]).getByText('Station 01')).toBeVisible();
+    expect(within(steps[2]).getByText('Station 03')).toBeVisible();
     expect(within(steps[0]).getByTestId('CheckIcon')).toBeInTheDocument();
     expect(
       container.querySelector('.MuiStepIcon-text'),
@@ -64,7 +66,7 @@ describe('lot route stepper', () => {
       screen.getByText('The lot follows this route in the order shown.'),
     ).toBeVisible();
     expect(
-      screen.getByRole('region', { name: 'Ordered lot process route' }),
+      screen.getByRole('region', { name: 'Ordered lot step route' }),
     ).toHaveAttribute('tabindex', '0');
   });
 
@@ -81,7 +83,7 @@ describe('lot route stepper', () => {
     ).getAllByRole('listitem');
     expect(steps).toHaveLength(3);
     expect(steps[1]).toHaveAccessibleName(
-      'Step 2: Unavailable process (removed)',
+      'Step 2: Unavailable step (removed)',
     );
     expect(steps[2]).toHaveAccessibleName('Step 3: Washing');
   });

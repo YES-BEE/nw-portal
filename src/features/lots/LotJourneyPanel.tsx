@@ -234,8 +234,8 @@ export function LotJourneyPanel({ lotId }: { lotId: string }) {
               locationDisplayLabel(summary.confirmed_location),
             ],
             ['Intended destination', summary.destination ?? 'None recorded'],
-            ['Current process', summary.currentProcessName ?? 'Not recorded'],
-            ['Next process', summary.nextProcessName ?? 'None recorded'],
+            ['Current step', summary.currentProcessName ?? 'Not recorded'],
+            ['Next step', summary.nextProcessName ?? 'None recorded'],
             ['Current machine', summary.currentMachineName ?? 'None recorded'],
             [
               'Recorded elapsed time',
@@ -268,13 +268,13 @@ export function LotJourneyPanel({ lotId }: { lotId: string }) {
         </Typography>
         <Typography variant="body2" sx={{ mb: 2 }}>
           Station 0 preparation is shown in the journey, not as a recipe step.
-          Repeated visits and process occurrences stay separate.
+          Repeated visits and step occurrences stay separate.
         </Typography>
         <TableContainer>
           <Table size="small" aria-label="Lot planned route">
             <TableHead>
               <TableRow>
-                {['Visit', 'Station', 'Process', 'State'].map((value) => (
+                {['Visit', 'Station', 'Step', 'State'].map((value) => (
                   <TableCell key={value}>{value}</TableCell>
                 ))}
               </TableRow>
@@ -312,7 +312,7 @@ export function LotJourneyPanel({ lotId }: { lotId: string }) {
                     {String(
                       step.process_name ??
                         step.process_id ??
-                        'Historical process',
+                        'Historical step',
                     )}
                   </TableCell>
                   <TableCell>

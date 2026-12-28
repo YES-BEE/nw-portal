@@ -381,7 +381,7 @@ function StationLotCard({ lot }: { lot: StationDisplayLot }) {
         ? ShoppingCartOutlinedIcon
         : SettingsOutlinedIcon;
   const details: TvDetailField[] = [];
-  if (lot.process) details.push({ label: 'Process', value: lot.process.name });
+  if (lot.process) details.push({ label: 'Step', value: lot.process.name });
   if (lot.activeMachines.length)
     details.push({
       label: 'Machines',

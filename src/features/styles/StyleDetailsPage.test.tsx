@@ -57,7 +57,7 @@ it.each(['management', 'own'] as const)(
     expect(screen.getByText('Denim wash style')).toBeVisible();
     expect(
       within(
-        screen.getByRole('region', { name: 'Ordered lot process route' }),
+        screen.getByRole('region', { name: 'Ordered lot step route' }),
       ).getByText('Washing'),
     ).toBeVisible();
     expect(screen.queryByText(styleResponse.id)).not.toBeInTheDocument();
@@ -95,7 +95,7 @@ it.each(['management', 'own'] as const)(
     }));
     setup(mode);
     const processRoute = within(
-      await screen.findByRole('region', { name: 'Ordered lot process route' }),
+      await screen.findByRole('region', { name: 'Ordered lot step route' }),
     );
     expect(processRoute.getAllByText('Washing')).toHaveLength(2);
     expect(processRoute.getByText('Drying')).toBeVisible();
@@ -131,7 +131,7 @@ it('shows an informative empty route message for a draft without selected proces
   }));
   setup();
   expect(
-    await screen.findByText('No process route is configured for this style.'),
+    await screen.findByText('No step route is configured for this style.'),
   ).toBeVisible();
   expect(
     screen.getByRole('heading', { level: 1, name: 'STY-1001' }),

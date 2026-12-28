@@ -70,7 +70,7 @@ describe('persistent desktop navigation', () => {
         expect(submenu).not.toContainElement(lots);
         expect(
           within(submenu!).getByRole('link', {
-            name: 'Process Configurations',
+            name: 'Step Configuration',
           }),
         ).toBeVisible();
       } else expect(submenu).not.toBeInTheDocument();
@@ -141,14 +141,14 @@ describe('persistent desktop navigation', () => {
     expect(
       navigation.getByRole('link', { name: 'Factory Analytics' }),
     ).toHaveAttribute('href', '/reports');
-    const processLink = navigation.getByRole('link', { name: 'Wash Workflow' });
+    const processLink = navigation.getByRole('link', {
+      name: 'Step Configuration',
+    });
     expect(processLink).toHaveAttribute('href', '/configurations/processes');
     expect(processLink).toHaveAttribute('aria-current', 'page');
     expect(navigation.getAllByRole('link')).toHaveLength(2);
     expect(navigation.queryByText('Reports/Analysis')).not.toBeInTheDocument();
-    expect(
-      navigation.queryByText('Process Configurations'),
-    ).not.toBeInTheDocument();
+    expect(navigation.queryByText('Wash Workflow')).not.toBeInTheDocument();
     expect(navigation.queryByText('Future Tools')).not.toBeInTheDocument();
     expect(
       navigation.queryByRole('link', { name: 'Dashboard' }),

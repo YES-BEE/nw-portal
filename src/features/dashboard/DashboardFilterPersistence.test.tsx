@@ -63,7 +63,7 @@ it('restores all filters and the query on remount and sends them in the first re
   await screen.findByText(dashboardLot.lot_number);
   for (const [label, value] of [
     ['Station', 'Washing'],
-    ['Process', 'Wash'],
+    ['Step', 'Wash'],
   ]) {
     expect(screen.getByRole('combobox', { name: label })).toHaveValue(value);
   }

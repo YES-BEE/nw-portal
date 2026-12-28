@@ -7,7 +7,7 @@ describe('device table', () => {
   it('shows an empty state when no devices are supplied', () => {
     renderWithProviders(<DeviceTable devices={[]} />);
     expect(
-      screen.getByText('No machines are associated with this process.'),
+      screen.getByText('No machines are associated with this step.'),
     ).toBeVisible();
     expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
   });

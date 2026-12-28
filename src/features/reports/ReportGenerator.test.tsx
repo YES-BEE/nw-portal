@@ -190,7 +190,7 @@ it('prefills unique station and process options after selecting a style and lot'
       'Washing',
     ),
   );
-  expect(screen.getByRole('combobox', { name: 'Process' })).toHaveValue('Wash');
+  expect(screen.getByRole('combobox', { name: 'Step' })).toHaveValue('Wash');
   expect(post).toHaveBeenCalledWith(
     'reports/filter-options/processes',
     expect.objectContaining({

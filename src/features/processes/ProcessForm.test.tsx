@@ -53,10 +53,10 @@ describe('process editor callbacks', () => {
     );
     await waitFor(() =>
       expect(
-        screen.getByRole('button', { name: 'Save Process' }),
+        screen.getByRole('button', { name: 'Save Step' }),
       ).toBeEnabled(),
     );
-    await user.click(screen.getByRole('button', { name: 'Save Process' }));
+    await user.click(screen.getByRole('button', { name: 'Save Step' }));
     expect(onCreate).toHaveBeenCalledExactlyOnceWith(
       {
         name: 'Finishing',

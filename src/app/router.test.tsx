@@ -949,7 +949,7 @@ describe('application routing', () => {
     {
       path: '/configurations/processes/demo-2',
       title: 'Washing',
-      menu: 'Process Configurations',
+      menu: 'Step Configuration',
     },
     {
       path: '/configurations/storages/storage-demo-1',
@@ -1006,15 +1006,15 @@ describe('application routing', () => {
       within(navigation).getByRole('link', { name: 'Storage Configurations' }),
     ).toHaveAttribute('aria-current', 'page');
     expect(
-      within(navigation).getByRole('link', { name: 'Process Configurations' }),
+      within(navigation).getByRole('link', { name: 'Step Configuration' }),
     ).not.toHaveAttribute('aria-current');
     await user.click(
-      within(navigation).getByRole('link', { name: 'Process Configurations' }),
+      within(navigation).getByRole('link', { name: 'Step Configuration' }),
     );
     expect(
       await screen.findByRole('heading', {
         level: 1,
-        name: 'Process Configurations',
+        name: 'Step Configuration',
       }),
     ).toBeVisible();
     expect(window.location.pathname).toBe('/configurations/processes');
@@ -1066,7 +1066,7 @@ describe('application routing', () => {
     expect(
       await screen.findByRole('heading', {
         level: 1,
-        name: 'Process Configurations',
+        name: 'Step Configuration',
       }),
     ).toBeVisible();
     await user.click(
@@ -1080,7 +1080,7 @@ describe('application routing', () => {
     });
     expect(group).toHaveAttribute('aria-expanded', 'true');
     expect(
-      within(navigation).getByRole('link', { name: 'Process Configurations' }),
+      within(navigation).getByRole('link', { name: 'Step Configuration' }),
     ).toHaveAttribute('aria-current', 'page');
     expect(
       within(navigation).getByRole('link', {
@@ -1094,7 +1094,7 @@ describe('application routing', () => {
     await waitFor(() =>
       expect(
         within(navigation).queryByRole('link', {
-          name: 'Process Configurations',
+          name: 'Step Configuration',
         }),
       ).not.toBeInTheDocument(),
     );
@@ -1102,7 +1102,7 @@ describe('application routing', () => {
     await user.click(group);
     expect(
       await within(navigation).findByRole('link', {
-        name: 'Process Configurations',
+        name: 'Step Configuration',
       }),
     ).toBeVisible();
   });

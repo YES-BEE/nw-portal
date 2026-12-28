@@ -267,7 +267,9 @@ export function RoleForm({
                       component="span"
                       sx={{ display: 'block', fontSize: 13, fontWeight: 700 }}
                     >
-                      {module.name}
+                      {module.key === 'process'
+                        ? t('navigation.processes')
+                        : module.name}
                     </Typography>
                     <Typography
                       component="span"
@@ -290,7 +292,14 @@ export function RoleForm({
                 control={
                   <Checkbox
                     size="small"
-                    slotProps={{ input: { 'aria-label': module.name } }}
+                    slotProps={{
+                      input: {
+                        'aria-label':
+                          module.key === 'process'
+                            ? t('navigation.processes')
+                            : module.name,
+                      },
+                    }}
                     checked={draft.modules.includes(module.key)}
                     onChange={(event) =>
                       updateDraft(

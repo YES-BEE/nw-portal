@@ -42,7 +42,7 @@ function Harness() {
 it('selects processes from multiple stations using process names', async () => {
   const user = userEvent.setup();
   renderWithProviders(<Harness />);
-  const select = screen.getByRole('combobox', { name: 'Assigned Processes' });
+  const select = screen.getByRole('combobox', { name: 'Assigned Steps' });
   await waitFor(() =>
     expect(select).not.toHaveAttribute('aria-disabled', 'true'),
   );
@@ -59,9 +59,9 @@ it('selects processes from multiple stations using process names', async () => {
 it('disables empty process options and displays a clear empty state', async () => {
   vi.mocked(api.getUserProcessOptions).mockResolvedValue([]);
   renderWithProviders(<Harness />);
-  const select = screen.getByRole('combobox', { name: 'Assigned Processes' });
+  const select = screen.getByRole('combobox', { name: 'Assigned Steps' });
   await waitFor(() =>
-    expect(select).toHaveTextContent('No processes available'),
+    expect(select).toHaveTextContent('No steps available'),
   );
   expect(select).toHaveAttribute('aria-disabled', 'true');
   await userEvent.click(select);
@@ -92,7 +92,7 @@ it.each(['Process Manager', 'Supervisor'])(
   'creates %s with explicit process assignments and no station payload',
   async (role) => {
     const { user, create } = await fillUser(role);
-    const select = screen.getByRole('combobox', { name: 'Assigned Processes' });
+    const select = screen.getByRole('combobox', { name: 'Assigned Steps' });
     await waitFor(() =>
       expect(select).not.toHaveAttribute('aria-disabled', 'true'),
     );
@@ -112,7 +112,7 @@ it.each(['Process Manager', 'Supervisor'])(
 it('keeps Style Configurator free of assignment fields and lookups', async () => {
   const { user, create } = await fillUser('Style Configurator');
   expect(
-    screen.queryByRole('combobox', { name: 'Assigned Processes' }),
+    screen.queryByRole('combobox', { name: 'Assigned Steps' }),
   ).not.toBeInTheDocument();
   expect(
     screen.queryByRole('combobox', { name: 'Assigned stations' }),
@@ -151,7 +151,7 @@ it('retains existing process assignments when editing without sending a station 
       onUpdate={update}
     />,
   );
-  const select = screen.getByRole('combobox', { name: 'Assigned Processes' });
+  const select = screen.getByRole('combobox', { name: 'Assigned Steps' });
   await waitFor(() =>
     expect(select).not.toHaveAttribute('aria-disabled', 'true'),
   );
@@ -176,7 +176,7 @@ it('supports process assignments for a custom execution role', async () => {
     },
   ]);
   const { user, create } = await fillUser('Custom Execution');
-  const select = screen.getByRole('combobox', { name: 'Assigned Processes' });
+  const select = screen.getByRole('combobox', { name: 'Assigned Steps' });
   await waitFor(() =>
     expect(select).not.toHaveAttribute('aria-disabled', 'true'),
   );
@@ -203,7 +203,7 @@ it('keeps custom preparation roles assignment-free', async () => {
   ]);
   const { user, create } = await fillUser('Custom Preparation');
   expect(
-    screen.queryByRole('combobox', { name: 'Assigned Processes' }),
+    screen.queryByRole('combobox', { name: 'Assigned Steps' }),
   ).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Save User' }));
   expect(create).toHaveBeenCalledWith(

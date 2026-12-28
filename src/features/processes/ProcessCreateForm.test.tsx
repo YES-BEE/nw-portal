@@ -34,17 +34,17 @@ async function openForm() {
       <ProcessConfigurationsPage />
     </MemoryRouter>,
   );
-  const add = screen.getByRole('button', { name: 'Create Process' });
+  const add = screen.getByRole('button', { name: 'Create Step' });
   await waitFor(() => expect(add).toBeEnabled());
   await user.click(add);
   await waitFor(() =>
-    expect(screen.getByRole('button', { name: 'Save Process' })).toBeEnabled(),
+    expect(screen.getByRole('button', { name: 'Save Step' })).toBeEnabled(),
   );
   return { user, ...view };
 }
 async function fillBase(user: ReturnType<typeof userEvent.setup>) {
   await user.type(
-    screen.getByRole('textbox', { name: /Process Name/ }),
+    screen.getByRole('textbox', { name: /Step Name/ }),
     ' QC Washing ',
   );
   await user.type(
@@ -70,7 +70,7 @@ describe('backend process creation', () => {
       getRandomValues: crypto.getRandomValues.bind(crypto),
     } as Crypto);
     const { user } = await openForm();
-    expect(screen.getByRole('textbox', { name: /Process Name/ })).toBeVisible();
+    expect(screen.getByRole('textbox', { name: /Step Name/ })).toBeVisible();
     await user.click(
       screen.getByRole('radio', { name: /Machine-level tracking/ }),
     );
@@ -82,12 +82,12 @@ describe('backend process creation', () => {
     const { user } = await openForm();
     await fillBase(user);
     expect(
-      screen.getByRole('checkbox', { name: 'Quality control (QC) process' }),
+      screen.getByRole('checkbox', { name: 'Quality control (QC) step' }),
     ).not.toBeChecked();
     await user.click(
-      screen.getByRole('checkbox', { name: 'Quality control (QC) process' }),
+      screen.getByRole('checkbox', { name: 'Quality control (QC) step' }),
     );
-    await selectTag(user, /Process-level NFC Tag/);
+    await selectTag(user, /Step-level NFC Tag/);
     expect(apiClient.get).toHaveBeenCalledWith(
       'ui/lookups',
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
@@ -100,7 +100,7 @@ describe('backend process creation', () => {
         10,
       ),
     });
-    await user.click(screen.getByRole('button', { name: 'Save Process' }));
+    await user.click(screen.getByRole('button', { name: 'Save Step' }));
     expect(apiClient.post).toHaveBeenCalledWith(
       'processes',
       {
@@ -119,9 +119,9 @@ describe('backend process creation', () => {
       await screen.findByRole('rowheader', { name: /QC Washing/ }),
     ).toBeVisible();
     expect(
-      screen.queryByRole('button', { name: 'Save Process' }),
+      screen.queryByRole('button', { name: 'Save Step' }),
     ).not.toBeInTheDocument();
-    expect(screen.getByText('Process saved successfully.')).toBeVisible();
+    expect(screen.getByText('Step saved successfully.')).toBeVisible();
     expect(localStorage.length).toBe(0);
   });
 
@@ -141,7 +141,7 @@ describe('backend process creation', () => {
       ' Main washer ',
     );
     await selectTag(user, /Machine NFC Tag/);
-    await user.click(screen.getByRole('button', { name: 'Save Process' }));
+    await user.click(screen.getByRole('button', { name: 'Save Step' }));
     expect(apiClient.post).toHaveBeenCalledWith(
       'processes',
       {
@@ -162,10 +162,10 @@ describe('backend process creation', () => {
 
   it('shows required field errors before sending a request', async () => {
     const { user } = await openForm();
-    await user.click(screen.getByRole('button', { name: 'Save Process' }));
+    await user.click(screen.getByRole('button', { name: 'Save Step' }));
     expect(
-      screen.getByRole('textbox', { name: /Process Name/ }),
-    ).toHaveAccessibleDescription('Enter a process name.');
+      screen.getByRole('textbox', { name: /Step Name/ }),
+    ).toHaveAccessibleDescription('Enter a step name.');
     expect(
       screen.getByRole('textbox', { name: /Station Number/ }),
     ).toHaveAccessibleDescription('Enter a station number.');
@@ -182,20 +182,20 @@ describe('backend process creation', () => {
     });
     const { user } = await openForm();
     await fillBase(user);
-    await selectTag(user, /Process-level NFC Tag/);
+    await selectTag(user, /Step-level NFC Tag/);
     await user.click(
-      screen.getByRole('checkbox', { name: 'Quality control (QC) process' }),
+      screen.getByRole('checkbox', { name: 'Quality control (QC) step' }),
     );
-    await user.click(screen.getByRole('button', { name: 'Save Process' }));
+    await user.click(screen.getByRole('button', { name: 'Save Step' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Unassign the NFC tag before assigning it to another asset',
     );
     expect(screen.getByRole('alert')).not.toHaveTextContent('HTTP 409');
-    expect(screen.getByRole('textbox', { name: /Process Name/ })).toHaveValue(
+    expect(screen.getByRole('textbox', { name: /Step Name/ })).toHaveValue(
       ' QC Washing ',
     );
     expect(
-      screen.getByRole('checkbox', { name: 'Quality control (QC) process' }),
+      screen.getByRole('checkbox', { name: 'Quality control (QC) step' }),
     ).toBeChecked();
     expect(apiClient.post).toHaveBeenCalledTimes(1);
   });
@@ -215,19 +215,19 @@ describe('backend process creation', () => {
     });
     const { user } = await openForm();
     await fillBase(user);
-    await selectTag(user, /Process-level NFC Tag/);
-    await user.click(screen.getByRole('button', { name: 'Save Process' }));
+    await selectTag(user, /Step-level NFC Tag/);
+    await user.click(screen.getByRole('button', { name: 'Save Step' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Request validation failed',
     );
     expect(
-      screen.getByRole('textbox', { name: /Process Name/ }),
+      screen.getByRole('textbox', { name: /Step Name/ }),
     ).toHaveAccessibleDescription('Invalid process name');
     expect(
       screen.getByRole('textbox', { name: /Station Number/ }),
     ).toHaveAccessibleDescription('Invalid station');
     expect(
-      screen.getByRole('combobox', { name: /Process-level NFC Tag/ }),
+      screen.getByRole('combobox', { name: /Step-level NFC Tag/ }),
     ).toHaveAccessibleDescription('Invalid tag');
   });
 
@@ -235,8 +235,8 @@ describe('backend process creation', () => {
     vi.mocked(apiClient.post).mockReturnValue(new Promise(() => {}));
     const { user, unmount } = await openForm();
     await fillBase(user);
-    await selectTag(user, /Process-level NFC Tag/);
-    const submit = screen.getByRole('button', { name: 'Save Process' });
+    await selectTag(user, /Step-level NFC Tag/);
+    const submit = screen.getByRole('button', { name: 'Save Step' });
     await user.click(submit);
     fireEvent.submit(submit.closest('form')!);
     expect(screen.getByRole('button', { name: 'Saving...' })).toBeDisabled();
@@ -261,13 +261,13 @@ describe('backend process creation', () => {
     );
     await waitFor(() =>
       expect(
-        screen.getByRole('button', { name: 'Create Process' }),
+        screen.getByRole('button', { name: 'Create Step' }),
       ).toBeEnabled(),
     );
-    await user.click(screen.getByRole('button', { name: 'Create Process' }));
+    await user.click(screen.getByRole('button', { name: 'Create Step' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Missing module access: tags',
     );
-    expect(screen.getByRole('button', { name: 'Save Process' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Save Step' })).toBeDisabled();
   });
 });

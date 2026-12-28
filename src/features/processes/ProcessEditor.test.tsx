@@ -39,9 +39,9 @@ async function openEditor(name = 'Washing') {
     </MemoryRouter>,
   );
   await user.click(await screen.findByRole('button', { name: 'Edit ' + name }));
-  await screen.findByRole('textbox', { name: /Process Name/ });
+  await screen.findByRole('textbox', { name: /Step Name/ });
   await waitFor(() =>
-    expect(screen.getByRole('button', { name: 'Save Process' })).toBeEnabled(),
+    expect(screen.getByRole('button', { name: 'Save Step' })).toBeEnabled(),
   );
   return { user, ...view };
 }
@@ -53,13 +53,13 @@ describe('backend process editing', () => {
       'processes/' + processResponse.id,
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );
-    const name = screen.getByRole('textbox', { name: /Process Name/ });
+    const name = screen.getByRole('textbox', { name: /Step Name/ });
     expect(name).toHaveValue('Fresh Washing');
     expect(
-      screen.getByRole('checkbox', { name: 'Quality control (QC) process' }),
+      screen.getByRole('checkbox', { name: 'Quality control (QC) step' }),
     ).toBeChecked();
     expect(
-      screen.getByRole('combobox', { name: /Process-level NFC Tag/ }),
+      screen.getByRole('combobox', { name: /Step-level NFC Tag/ }),
     ).toHaveTextContent('Current tag');
     await user.clear(name);
     await user.type(name, ' Updated Washing ');
@@ -69,7 +69,7 @@ describe('backend process editing', () => {
       status: 200,
       data: apiPage([updated], undefined, 10),
     });
-    await user.click(screen.getByRole('button', { name: 'Save Process' }));
+    await user.click(screen.getByRole('button', { name: 'Save Step' }));
     expect(apiClient.put).toHaveBeenCalledWith(
       'processes/' + fresh.id,
       {
@@ -89,7 +89,7 @@ describe('backend process editing', () => {
       await screen.findByRole('rowheader', { name: /Updated Washing/ }),
     ).toBeVisible();
     expect(
-      screen.queryByRole('button', { name: 'Save Process' }),
+      screen.queryByRole('button', { name: 'Save Step' }),
     ).not.toBeInTheDocument();
   });
 
@@ -128,7 +128,7 @@ describe('backend process editing', () => {
       screen.getAllByRole('combobox', { name: /Machine NFC Tag/ })[1],
     );
     await user.click(screen.getByRole('option', { name: 'New tag' }));
-    await user.click(screen.getByRole('button', { name: 'Save Process' }));
+    await user.click(screen.getByRole('button', { name: 'Save Step' }));
     expect(apiClient.put).toHaveBeenCalledWith(
       'processes/' + deviceProcess.id,
       expect.objectContaining({
@@ -172,18 +172,18 @@ describe('backend process editing', () => {
         data: { code, detail },
       });
       const { user } = await openEditor();
-      await user.click(screen.getByRole('button', { name: 'Save Process' }));
+      await user.click(screen.getByRole('button', { name: 'Save Step' }));
       expect(await screen.findByRole('alert')).toHaveTextContent(detail);
       expect(screen.getByRole('alert')).not.toHaveTextContent('HTTP ' + status);
-      expect(screen.getByRole('textbox', { name: /Process Name/ })).toHaveValue(
+      expect(screen.getByRole('textbox', { name: /Step Name/ })).toHaveValue(
         'Fresh Washing',
       );
       expect(
-        screen.getByRole('checkbox', { name: 'Quality control (QC) process' }),
+        screen.getByRole('checkbox', { name: 'Quality control (QC) step' }),
       ).toBeChecked();
       expect(apiClient.put).toHaveBeenCalledTimes(1);
       expect(
-        screen.getByRole('button', { name: 'Save Process' }),
+        screen.getByRole('button', { name: 'Save Step' }),
       ).toBeEnabled();
     },
   );
@@ -194,22 +194,22 @@ describe('backend process editing', () => {
       data: { code: 'NOT_FOUND', detail: 'Requested resource was not found' },
     });
     const { user } = await openEditor();
-    await user.click(screen.getByRole('button', { name: 'Save Process' }));
+    await user.click(screen.getByRole('button', { name: 'Save Step' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Requested resource was not found',
     );
-    expect(screen.getByRole('button', { name: 'Save Process' })).toBeDisabled();
-    await user.click(screen.getByRole('button', { name: 'Reload processes' }));
+    expect(screen.getByRole('button', { name: 'Save Step' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Reload steps' }));
     await screen.findByRole('rowheader', { name: /Washing/ });
     expect(
-      screen.queryByRole('textbox', { name: /Process Name/ }),
+      screen.queryByRole('textbox', { name: /Step Name/ }),
     ).not.toBeInTheDocument();
   });
 
   it('blocks duplicate submissions and aborts a pending update on exit', async () => {
     vi.mocked(apiClient.put).mockReturnValue(new Promise(() => {}));
     const { user, unmount } = await openEditor();
-    await user.click(screen.getByRole('button', { name: 'Save Process' }));
+    await user.click(screen.getByRole('button', { name: 'Save Step' }));
     expect(screen.getByRole('button', { name: 'Saving...' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
     const signal = vi.mocked(apiClient.put).mock.calls[0][2]?.signal;
@@ -223,7 +223,7 @@ describe('backend process editing', () => {
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(apiClient.put).not.toHaveBeenCalled();
     expect(
-      screen.queryByRole('textbox', { name: /Process Name/ }),
+      screen.queryByRole('textbox', { name: /Step Name/ }),
     ).not.toBeInTheDocument();
   });
 });

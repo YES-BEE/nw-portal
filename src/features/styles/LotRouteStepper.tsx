@@ -111,8 +111,9 @@ export function LotRouteStepper({
                   <Typography
                     component="div"
                     variant="caption"
-                    color="text.secondary"
+                    color="primary.dark"
                     sx={{
+                      fontWeight: 600,
                       height: 24,
                       textAlign: 'center',
                       whiteSpace: 'nowrap',
@@ -152,6 +153,21 @@ export function LotRouteStepper({
                   }}
                 >
                   {name}
+                  {!horizontal && (
+                    <Typography
+                      component="span"
+                      variant="caption"
+                      color="primary.dark"
+                      sx={{
+                        display: 'block',
+                        fontWeight: 600,
+                      }}
+                    >
+                      {t('styles.stationValue', {
+                        station: process?.station || t('common.notProvided'),
+                      })}
+                    </Typography>
+                  )}
                   {Number.isFinite(targetDurations?.[index]) &&
                     targetDurations![index]! > 0 && (
                       <Typography

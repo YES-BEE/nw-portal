@@ -42,7 +42,7 @@ describe('backend process listing', () => {
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );
     expect(within(row).getByText('03')).toBeVisible();
-    expect(within(row).getByText('Process-level')).toBeVisible();
+    expect(within(row).getByText('Step-level')).toBeVisible();
     expect(await within(row).findByText('Washing tag')).toBeVisible();
     expect(within(row).queryByText('NFC-WASH')).not.toBeInTheDocument();
     expect(within(row).getByText('Active')).toBeVisible();
@@ -52,7 +52,7 @@ describe('backend process listing', () => {
     expect(screen.queryByText('Local only')).not.toBeInTheDocument();
     expect(localStorage.getItem(PROCESS_STORAGE_KEY)).toBe(saved);
     expect(
-      screen.getByRole('button', { name: 'Create Process' }),
+      screen.getByRole('button', { name: 'Create Step' }),
     ).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Edit Washing' })).toBeEnabled();
     expect(
@@ -78,7 +78,7 @@ describe('backend process listing', () => {
     );
     expect(screen.getByRole('progressbar')).toBeVisible();
     expect(
-      screen.queryByText('No processes configured.'),
+      screen.queryByText('No steps configured.'),
     ).not.toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     await act(async () =>
@@ -99,7 +99,7 @@ describe('backend process listing', () => {
           <ProcessConfigurationsPage />
         </MemoryRouter>,
       );
-      expect(await screen.findByText('No processes configured.')).toBeVisible();
+      expect(await screen.findByText('No steps configured.')).toBeVisible();
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     },
   );
@@ -150,7 +150,7 @@ describe('backend process listing', () => {
         screen.queryByRole('button', { name: 'Try again' }),
       ).not.toBeInTheDocument();
       expect(
-        screen.queryByText('No processes configured.'),
+        screen.queryByText('No steps configured.'),
       ).not.toBeInTheDocument();
     },
   );
@@ -199,7 +199,7 @@ describe('backend process listing', () => {
       </MemoryRouter>,
     );
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Processes are temporarily unavailable',
+      'Steps are temporarily unavailable',
     );
     expect(screen.getByRole('alert')).toHaveTextContent('HTTP 502');
     expect(screen.queryByText('Proxy diagnostics')).not.toBeInTheDocument();
@@ -236,7 +236,7 @@ describe('backend process listing', () => {
       </MemoryRouter>,
     );
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Unable to read processes',
+      'Unable to read steps',
     );
     expect(screen.queryAllByRole('rowheader')).toHaveLength(0);
   });

@@ -5,14 +5,14 @@ afterEach(() => vi.unstubAllGlobals());
 
 it('exposes each label/value once to accessibility and preserves the looping track on refresh', () => {
   const fields = [
-    { label: 'Process', value: 'Washing' },
+    { label: 'Step', value: 'Washing' },
     { label: 'Delay', value: '+25s', alert: true },
   ];
   const { rerender } = render(<TvCardDetails fields={fields} />);
   const groups = screen.getAllByRole('group', { name: 'Lot details' });
   expect(groups).toHaveLength(1);
   const details = within(groups[0]);
-  expect(details.getByText('Process:').parentElement).toContainElement(
+  expect(details.getByText('Step:').parentElement).toContainElement(
     details.getByText('Washing'),
   );
   expect(details.getByText('+25s').parentElement).toHaveClass('is-alert');
@@ -44,7 +44,7 @@ it('starts scrolling only when fields overflow and stops when the card gets wide
     },
   );
   const { rerender, unmount } = render(
-    <TvCardDetails fields={[{ label: 'Process', value: 'Washing' }]} />,
+    <TvCardDetails fields={[{ label: 'Step', value: 'Washing' }]} />,
   );
   const group = screen.getByRole('group', { name: 'Lot details' });
   const viewport = group.closest('.station-details-ticker')!;
@@ -61,7 +61,7 @@ it('starts scrolling only when fields overflow and stops when the card gets wide
   rerender(
     <TvCardDetails
       fields={[
-        { label: 'Process', value: 'Washing' },
+        { label: 'Step', value: 'Washing' },
         { label: 'Machines', value: 'Machine one, machine two, machine three' },
       ]}
     />,

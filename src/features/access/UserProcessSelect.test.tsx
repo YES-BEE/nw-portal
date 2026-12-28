@@ -15,10 +15,10 @@ it('disables an empty process dropdown and explains why below the field', async 
     />,
   );
   expect(
-    await screen.findByText('No active processes are available.'),
+    await screen.findByText('No active steps are available.'),
   ).toBeVisible();
   expect(screen.getByRole('combobox')).toHaveAttribute('aria-disabled', 'true');
   expect(screen.getByRole('combobox')).toHaveAccessibleDescription(
-    'No active processes are available.',
+    'No active steps are available.',
   );
 });

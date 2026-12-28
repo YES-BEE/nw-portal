@@ -76,7 +76,7 @@ it('hides drag/drop panels and disables save when the system has no processes', 
     data: { processes: apiPage([], undefined, 20) },
   });
   setup();
-  expect(await screen.findByText(/No processes are available/)).toBeVisible();
+  expect(await screen.findByText(/No steps are available/)).toBeVisible();
   expect(
     screen.queryByRole('region', { name: 'Scrollable production sequence' }),
   ).not.toBeInTheDocument();

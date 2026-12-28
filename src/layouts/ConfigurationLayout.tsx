@@ -261,7 +261,11 @@ export function ConfigurationLayout() {
                   }}
                 >
                   <ListItemText
-                    primary={item.name}
+                    primary={
+                      item.permission === 'process'
+                        ? t('navigation.processes')
+                        : item.name
+                    }
                     slotProps={{
                       primary: {
                         sx: {

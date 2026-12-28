@@ -76,12 +76,12 @@ describe('backend process deletion', () => {
       data: apiPage([deleted], undefined, 10),
     });
     await act(async () => resolve({ status: 200, data: deleted }));
-    expect(await screen.findByText('No processes configured.')).toBeVisible();
+    expect(await screen.findByText('No steps configured.')).toBeVisible();
     expect(
       screen.queryByRole('rowheader', { name: /Washing/ }),
     ).not.toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.getByText('Process deleted.')).toBeVisible();
+    expect(screen.getByText('Step deleted.')).toBeVisible();
     expect(
       vi.mocked(apiClient.get).mock.calls.filter(([url]) => url === 'processes')
         .length,
@@ -92,7 +92,7 @@ describe('backend process deletion', () => {
   it.each([
     [400, 'INVALID_ARGUMENT', 'Process has unfinished production', null],
     [403, 'ACCESS_DENIED', 'Missing module access: process', null],
-    [409, 'NOT_FOUND', 'Requested resource was not found', 'Reload processes'],
+    [409, 'NOT_FOUND', 'Requested resource was not found', 'Reload steps'],
     [503, undefined, 'Maintenance in progress', 'Try again'],
     [401, undefined, 'Authentication failed', 'Back to sign in'],
   ])(
@@ -122,7 +122,7 @@ describe('backend process deletion', () => {
       expect(apiClient.delete).toHaveBeenCalledTimes(1);
       if (action) {
         expect(screen.getByRole('button', { name: action })).toBeEnabled();
-        if (action === 'Reload processes') {
+        if (action === 'Reload steps') {
           await user.click(screen.getByRole('button', { name: action }));
           await screen.findByRole('rowheader', { name: /Washing/ });
           expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

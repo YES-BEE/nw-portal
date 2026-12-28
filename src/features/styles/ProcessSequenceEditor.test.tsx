@@ -53,7 +53,7 @@ describe('process drag-and-drop option', () => {
       new DOMRect(400, 200, 600, 400),
     );
     const handle = within(
-      screen.getByRole('region', { name: 'Available Processes' }),
+      screen.getByRole('region', { name: 'Available Steps' }),
     ).getByText('Washing');
     await user.pointer({
       target: handle,
@@ -83,7 +83,7 @@ describe('process drag-and-drop option', () => {
       .spyOn(window, 'scrollTo')
       .mockImplementation(() => {});
     renderWithProviders(<Editor initial={initial} onChange={onChange} />);
-    const selected = screen.getByRole('region', { name: 'Selected Processes' });
+    const selected = screen.getByRole('region', { name: 'Selected Steps' });
     const target = within(selected).getByRole('region', {
       name: 'End of production sequence',
     });
@@ -127,7 +127,7 @@ describe('process drag-and-drop option', () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     renderWithProviders(<Editor onChange={onChange} />);
-    const search = screen.getByRole('searchbox', { name: 'Search processes' });
+    const search = screen.getByRole('searchbox', { name: 'Search steps' });
     await user.type(search, '03');
     expect(screen.getByRole('button', { name: 'Drag Washing' })).toBeVisible();
     expect(
@@ -139,7 +139,7 @@ describe('process drag-and-drop option', () => {
     expect(latest.map((step) => step.processId)).toEqual(['demo-2', 'demo-2']);
     expect(new Set(latest.map((step) => step.id)).size).toBe(2);
     const overview = screen.getByRole('region', {
-      name: 'Selected Processes Overview',
+      name: 'Selected Steps Overview',
     });
     expect(within(overview).getAllByRole('listitem')).toHaveLength(2);
     expect(within(overview).getAllByText('Washing')).toHaveLength(2);
@@ -178,7 +178,7 @@ describe('process drag-and-drop option', () => {
     const onChange = vi.fn();
     renderWithProviders(<Editor onChange={onChange} />);
     const handle = within(
-      screen.getByRole('region', { name: 'Available Processes' }),
+      screen.getByRole('region', { name: 'Available Steps' }),
     ).getByText('Washing');
     const target = screen.getByRole('region', {
       name: 'End of production sequence',

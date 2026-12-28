@@ -117,7 +117,7 @@ describe('server-driven management lists', () => {
       );
       await screen.findByRole('rowheader', {
         name: new RegExp(
-          `^${name === 'Users' ? 'User' : name === 'Roles' ? 'Role' : name === 'Tags' ? 'Tag' : 'Process'} 10\\b`,
+          `^${name === 'Users' ? 'User' : name === 'Roles' ? 'Role' : name === 'Tags' ? 'Tag' : 'Step'} 10\\b`,
         ),
       });
       await user.click(screen.getByRole('combobox', { name: /Rows per page/ }));

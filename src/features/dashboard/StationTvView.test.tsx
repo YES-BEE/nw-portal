@@ -100,7 +100,7 @@ it('shows backend station quantities, distinct work queues and accurate timing i
   expect(card.queryByRole('progressbar')).not.toBeInTheDocument();
   const details = within(card.getByRole('group', { name: 'Lot details' }));
   for (const [label, value] of [
-    ['Process', 'Washing'],
+    ['Step', 'Washing'],
     ['Machines', 'Wash machine 1'],
     ['Active time', '2m 5s'],
     ['Planned time', '1m 40s'],

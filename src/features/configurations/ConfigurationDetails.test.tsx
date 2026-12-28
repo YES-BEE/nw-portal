@@ -30,9 +30,9 @@ describe('configuration details', () => {
       <MemoryRouter>
         <ConfigurationDetailHeader
           title="Washing"
-          listTitle="Process Configurations"
+          listTitle="Step Configuration"
           listPath="/configurations/processes"
-          backLabel="Back to Processes"
+          backLabel="Back to Steps"
         />
       </MemoryRouter>,
     );
@@ -40,10 +40,10 @@ describe('configuration details', () => {
       screen.getByRole('heading', { level: 1, name: 'Washing' }),
     ).toHaveFocus();
     expect(
-      screen.getByRole('link', { name: 'Back to Processes' }),
+      screen.getByRole('link', { name: 'Back to Steps' }),
     ).toHaveAttribute('href', '/configurations/processes');
     expect(
-      screen.getByRole('link', { name: 'Process Configurations' }),
+      screen.getByRole('link', { name: 'Step Configuration' }),
     ).toHaveAttribute('href', '/configurations/processes');
   });
 });
