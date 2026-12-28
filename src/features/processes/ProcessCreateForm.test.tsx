@@ -260,9 +260,7 @@ describe('backend process creation', () => {
       </MemoryRouter>,
     );
     await waitFor(() =>
-      expect(
-        screen.getByRole('button', { name: 'Create Step' }),
-      ).toBeEnabled(),
+      expect(screen.getByRole('button', { name: 'Create Step' })).toBeEnabled(),
     );
     await user.click(screen.getByRole('button', { name: 'Create Step' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(

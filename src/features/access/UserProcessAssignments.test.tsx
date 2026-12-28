@@ -60,9 +60,7 @@ it('disables empty process options and displays a clear empty state', async () =
   vi.mocked(api.getUserProcessOptions).mockResolvedValue([]);
   renderWithProviders(<Harness />);
   const select = screen.getByRole('combobox', { name: 'Assigned Steps' });
-  await waitFor(() =>
-    expect(select).toHaveTextContent('No steps available'),
-  );
+  await waitFor(() => expect(select).toHaveTextContent('No steps available'));
   expect(select).toHaveAttribute('aria-disabled', 'true');
   await userEvent.click(select);
   expect(screen.queryByRole('listbox')).not.toBeInTheDocument();

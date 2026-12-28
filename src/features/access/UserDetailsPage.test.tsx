@@ -136,13 +136,9 @@ describe('backend user details', () => {
       screen.getByRole('status', { name: 'Loading user details...' }),
     ).toBeVisible();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
-    expect(
-      screen.queryByText('No steps assigned.'),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText('No steps assigned.')).not.toBeInTheDocument();
     await act(async () => resolve({ status: 200, data: detail }));
-    expect(
-      screen.getByRole('table', { name: 'Assigned Steps' }),
-    ).toBeVisible();
+    expect(screen.getByRole('table', { name: 'Assigned Steps' })).toBeVisible();
   });
 
   it.each([400, 404])(

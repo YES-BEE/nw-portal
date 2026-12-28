@@ -82,9 +82,7 @@ describe('lot route stepper', () => {
       screen.getByRole('list', { name: 'Lot Route' }),
     ).getAllByRole('listitem');
     expect(steps).toHaveLength(3);
-    expect(steps[1]).toHaveAccessibleName(
-      'Step 2: Unavailable step (removed)',
-    );
+    expect(steps[1]).toHaveAccessibleName('Step 2: Unavailable step (removed)');
     expect(steps[2]).toHaveAccessibleName('Step 3: Washing');
   });
 });

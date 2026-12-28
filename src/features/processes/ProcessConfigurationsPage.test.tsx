@@ -51,9 +51,7 @@ describe('backend process listing', () => {
     ).not.toBeInTheDocument();
     expect(screen.queryByText('Local only')).not.toBeInTheDocument();
     expect(localStorage.getItem(PROCESS_STORAGE_KEY)).toBe(saved);
-    expect(
-      screen.getByRole('button', { name: 'Create Step' }),
-    ).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Create Step' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Edit Washing' })).toBeEnabled();
     expect(
       screen.getByRole('button', { name: 'Delete Washing' }),
@@ -77,9 +75,7 @@ describe('backend process listing', () => {
       </MemoryRouter>,
     );
     expect(screen.getByRole('progressbar')).toBeVisible();
-    expect(
-      screen.queryByText('No steps configured.'),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText('No steps configured.')).not.toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     await act(async () =>
       resolve({ status: 200, data: apiPage(processesResponse, undefined, 10) }),

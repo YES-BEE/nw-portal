@@ -182,9 +182,7 @@ describe('backend process editing', () => {
         screen.getByRole('checkbox', { name: 'Quality control (QC) step' }),
       ).toBeChecked();
       expect(apiClient.put).toHaveBeenCalledTimes(1);
-      expect(
-        screen.getByRole('button', { name: 'Save Step' }),
-      ).toBeEnabled();
+      expect(screen.getByRole('button', { name: 'Save Step' })).toBeEnabled();
     },
   );
 

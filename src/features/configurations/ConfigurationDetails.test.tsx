@@ -39,9 +39,10 @@ describe('configuration details', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: 'Washing' }),
     ).toHaveFocus();
-    expect(
-      screen.getByRole('link', { name: 'Back to Steps' }),
-    ).toHaveAttribute('href', '/configurations/processes');
+    expect(screen.getByRole('link', { name: 'Back to Steps' })).toHaveAttribute(
+      'href',
+      '/configurations/processes',
+    );
     expect(
       screen.getByRole('link', { name: 'Step Configuration' }),
     ).toHaveAttribute('href', '/configurations/processes');
