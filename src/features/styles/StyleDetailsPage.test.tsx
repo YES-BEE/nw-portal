@@ -315,7 +315,7 @@ it('shows the saved target separately for repeated process occurrences', async (
                 processes: [
                   {
                     ...styleRouteResponse[0].processes[0],
-                    targetDurationSeconds: 1200,
+                    targetDurationSeconds: 3725,
                   },
                   {
                     ...styleRouteResponse[0].processes[0],
@@ -330,6 +330,6 @@ it('shows the saved target separately for repeated process occurrences', async (
             : styleResponse,
   }));
   setup();
-  expect(await screen.findByText('20 min')).toBeVisible();
-  expect(screen.getByText('35 min')).toBeVisible();
+  expect(await screen.findByText('1 hr 2 min 5 sec')).toBeVisible();
+  expect(screen.getByText('0 hr 35 min 0 sec')).toBeVisible();
 });

@@ -445,16 +445,28 @@ it('stores an independent target for each repeated process occurrence', async ()
   );
   await dragProcessToEnd(user, 'Washing');
   await dragProcessToEnd(user, 'Washing');
-  const fields = screen.getAllByRole('spinbutton', { name: /Target Duration/ });
-  await user.type(fields[0], '20');
-  await user.type(fields[1], '35');
+  const hours = screen.getAllByRole('spinbutton', {
+    name: /Target duration Hours/,
+  });
+  const seconds = screen.getAllByRole('spinbutton', {
+    name: /Target duration Seconds/,
+  });
+  const minutes = screen.getAllByRole('spinbutton', {
+    name: /Target duration Minutes/,
+  });
+  await user.type(hours[0], '1');
+  await user.type(minutes[0], '2');
+  await user.type(seconds[0], '20');
+  await user.type(hours[1], '2');
+  await user.type(minutes[1], '3');
+  await user.type(seconds[1], '35');
   await user.click(screen.getByRole('button', { name: 'Save Style' }));
   expect(apiClient.post).toHaveBeenCalledWith(
     'styles',
     expect.objectContaining({
       processes: [
-        { processId: styleProcessOptions[0].id, targetDurationSeconds: 1200 },
-        { processId: styleProcessOptions[0].id, targetDurationSeconds: 2100 },
+        { processId: styleProcessOptions[0].id, targetDurationSeconds: 3740 },
+        { processId: styleProcessOptions[0].id, targetDurationSeconds: 7415 },
       ],
     }),
     expect.anything(),
@@ -469,13 +481,13 @@ it('rejects an invalid step duration before saving a style', async () => {
   );
   await dragProcessToEnd(user, 'Washing');
   await user.type(
-    screen.getByRole('spinbutton', { name: /Target Duration/ }),
+    screen.getByRole('spinbutton', { name: /Target duration Seconds/ }),
     '0',
   );
   await user.click(screen.getByRole('button', { name: 'Save Style' }));
   expect(
     await screen.findByText(
-      'Enter positive minutes, with whole-second precision (minimum 1 second).',
+      'Enter whole hours, minutes and seconds (minutes/seconds: 0–59), with a total of at least 1 second and no more than 2147483647 seconds.',
     ),
   ).toBeVisible();
   expect(apiClient.post).not.toHaveBeenCalled();
@@ -498,8 +510,14 @@ it('loads saved per-step targets and sends the same values when revising', async
   }));
   const { user } = setup(styleResponse.id);
   expect(
-    await screen.findByRole('spinbutton', { name: /Target Duration/ }),
-  ).toHaveValue(125 / 60);
+    await screen.findByRole('spinbutton', { name: /Target duration Seconds/ }),
+  ).toHaveValue(5);
+  expect(
+    screen.getByRole('spinbutton', { name: /Target duration Minutes/ }),
+  ).toHaveValue(2);
+  expect(
+    screen.getByRole('spinbutton', { name: /Target duration Hours/ }),
+  ).toHaveValue(0);
   await user.type(
     screen.getByRole('textbox', { name: /Reason/ }),
     'Confirm target',
@@ -515,3 +533,133 @@ it('loads saved per-step targets and sends the same values when revising', async
     expect.anything(),
   );
 });
+
+it('loads hours, minutes and seconds for a draft, edits them, and submits total seconds', async () => {
+  vi.mocked(apiClient.get).mockImplementation(async (url) => ({
+    status: 200,
+    data:
+      url === 'ui/lookups'
+        ? { processes: apiPage(styleProcessOptions, undefined, 20) }
+        : url.endsWith('/derived-route')
+          ? styleRouteResponse.map((entry) => ({
+              ...entry,
+              processes: entry.processes.map((process) => ({
+                ...process,
+                targetDurationSeconds: 3605,
+              })),
+            }))
+          : { ...styleResponse, status: 'DRAFT' },
+  }));
+  const put = vi.spyOn(apiClient, 'put').mockResolvedValue({
+    status: 200,
+    data: { ...styleResponse, status: 'DRAFT' },
+  });
+  const { user } = setup(styleResponse.id);
+  const hours = await screen.findByRole('spinbutton', {
+    name: /Target duration Hours/,
+  });
+  const seconds = screen.getByRole('spinbutton', {
+    name: /Target duration Seconds/,
+  });
+  const minutes = screen.getByRole('spinbutton', {
+    name: /Target duration Minutes/,
+  });
+  expect(hours).toHaveValue(1);
+  expect(minutes).toHaveValue(0);
+  expect(seconds).toHaveValue(5);
+  await user.clear(hours);
+  await user.type(hours, '2');
+  await user.clear(minutes);
+  await user.type(minutes, '15');
+  await user.clear(seconds);
+  await user.type(seconds, '30');
+  await user.click(screen.getByRole('button', { name: 'Save Style' }));
+  expect(put).toHaveBeenCalledWith(
+    `styles/${styleResponse.id}`,
+    expect.objectContaining({
+      processes: [
+        { processId: styleProcessOptions[0].id, targetDurationSeconds: 8130 },
+      ],
+    }),
+    expect.anything(),
+  );
+});
+
+it('clears an optional target when all three fields are emptied', async () => {
+  vi.mocked(apiClient.get).mockImplementation(async (url) => ({
+    status: 200,
+    data:
+      url === 'ui/lookups'
+        ? { processes: apiPage(styleProcessOptions, undefined, 20) }
+        : url.endsWith('/derived-route')
+          ? styleRouteResponse.map((entry) => ({
+              ...entry,
+              processes: entry.processes.map((process) => ({
+                ...process,
+                targetDurationSeconds: 3605,
+              })),
+            }))
+          : { ...styleResponse, status: 'DRAFT' },
+  }));
+  const put = vi.spyOn(apiClient, 'put').mockResolvedValue({
+    status: 200,
+    data: { ...styleResponse, status: 'DRAFT' },
+  });
+  const { user } = setup(styleResponse.id);
+  await user.clear(
+    await screen.findByRole('spinbutton', { name: /Target duration Hours/ }),
+  );
+  await user.clear(
+    screen.getByRole('spinbutton', { name: /Target duration Minutes/ }),
+  );
+  await user.clear(
+    screen.getByRole('spinbutton', { name: /Target duration Seconds/ }),
+  );
+  await user.click(screen.getByRole('button', { name: 'Save Style' }));
+  expect(put).toHaveBeenCalledWith(
+    `styles/${styleResponse.id}`,
+    expect.objectContaining({
+      processes: [
+        { processId: styleProcessOptions[0].id, targetDurationSeconds: null },
+      ],
+    }),
+    expect.anything(),
+  );
+});
+
+it.each(['Minutes', 'Seconds'])(
+  'shows invalid %s immediately, blocks saving and accepts a correction',
+  async (unit) => {
+    const { user, onSaved } = setup();
+    await user.type(
+      await screen.findByRole('textbox', { name: /Style Name/ }),
+      'VALIDATE-TARGET',
+    );
+    await dragProcessToEnd(user, 'Washing');
+    const input = screen.getByRole('spinbutton', {
+      name: new RegExp(`Target duration ${unit}`),
+    });
+    await user.type(input, '60');
+    expect(
+      screen.getByText(`${unit} must be a whole number from 0 to 59.`),
+    ).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Save Style' }));
+    expect(apiClient.post).not.toHaveBeenCalled();
+    await user.clear(input);
+    await user.type(input, '30');
+    await user.click(screen.getByRole('button', { name: 'Save Style' }));
+    expect(apiClient.post).toHaveBeenCalledWith(
+      'styles',
+      expect.objectContaining({
+        processes: [
+          {
+            processId: styleProcessOptions[0].id,
+            targetDurationSeconds: unit === 'Minutes' ? 1800 : 30,
+          },
+        ],
+      }),
+      expect.anything(),
+    );
+    expect(onSaved).toHaveBeenCalledOnce();
+  },
+);

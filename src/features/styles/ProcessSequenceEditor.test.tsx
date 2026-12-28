@@ -321,8 +321,20 @@ it('reorders by dragging a selected card body and keeps its duration editable', 
   renderWithProviders(
     <Editor
       initial={[
-        { id: 'a', processId: 'demo-1', durationMinutes: '20' },
-        { id: 'b', processId: 'demo-2', durationMinutes: '35' },
+        {
+          id: 'a',
+          processId: 'demo-1',
+          durationHours: '0',
+          durationMinutes: '20',
+          durationSeconds: '0',
+        },
+        {
+          id: 'b',
+          processId: 'demo-2',
+          durationHours: '1',
+          durationMinutes: '35',
+          durationSeconds: '0',
+        },
       ]}
       onChange={onChange}
     />,
@@ -346,13 +358,15 @@ it('reorders by dragging a selected card body and keeps its duration editable', 
   ).toEqual(['b', 'a']);
   const input = within(
     screen.getByRole('region', { name: 'Step 1' }),
-  ).getByRole('spinbutton');
+  ).getByRole('spinbutton', { name: /Target duration Hours/ });
   await user.clear(input);
   await user.type(input, '12');
   expect(onChange.mock.lastCall![0][0]).toEqual({
     id: 'b',
     processId: 'demo-2',
-    durationMinutes: '12',
+    durationHours: '12',
+    durationMinutes: '35',
+    durationSeconds: '0',
   });
 });
 
@@ -381,8 +395,20 @@ it('keeps duration attached to its occurrence when reordered', async () => {
   renderWithProviders(
     <Editor
       initial={[
-        { id: 'a', processId: 'demo-1', durationMinutes: '20' },
-        { id: 'b', processId: 'demo-1', durationMinutes: '35' },
+        {
+          id: 'a',
+          processId: 'demo-1',
+          durationHours: '0',
+          durationMinutes: '20',
+          durationSeconds: '0',
+        },
+        {
+          id: 'b',
+          processId: 'demo-1',
+          durationHours: '1',
+          durationMinutes: '35',
+          durationSeconds: '0',
+        },
       ]}
       onChange={onChange}
     />,
@@ -392,6 +418,52 @@ it('keeps duration attached to its occurrence when reordered', async () => {
   await user.keyboard('[Space][ArrowUp][Space]');
   await waitFor(() => expect(onChange).toHaveBeenCalled());
   expect(
-    onChange.mock.lastCall![0].map((step: ProcessStep) => step.durationMinutes),
-  ).toEqual(['35', '20']);
+    onChange.mock.lastCall![0].map((step: ProcessStep) => [
+      step.durationHours,
+      step.durationMinutes,
+      step.durationSeconds,
+    ]),
+  ).toEqual([
+    ['1', '35', '0'],
+    ['0', '20', '0'],
+  ]);
 });
+
+it.each([
+  ['Minutes', '60'],
+  ['Minutes', '-1'],
+  ['Minutes', '1.5'],
+  ['Seconds', '60'],
+  ['Seconds', '-1'],
+  ['Seconds', '1.5'],
+])(
+  'validates %s value %s immediately and clears the error when corrected',
+  async (unit, value) => {
+    const user = userEvent.setup();
+    renderWithProviders(
+      <Editor
+        initial={[{ id: 'a', processId: 'demo-1' }]}
+        onChange={vi.fn()}
+      />,
+    );
+    const input = screen.getByRole('spinbutton', {
+      name: new RegExp(`Target duration ${unit}`),
+    });
+    await user.type(input, value);
+    const message = `${unit} must be a whole number from 0 to 59.`;
+    expect(screen.getByRole('alert')).toHaveTextContent(message);
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(input).toHaveAccessibleDescription(expect.stringContaining(message));
+    const other = screen.getByRole('spinbutton', {
+      name: new RegExp(
+        `Target duration ${unit === 'Minutes' ? 'Seconds' : 'Minutes'}`,
+      ),
+    });
+    expect(other).not.toHaveAttribute('aria-invalid', 'true');
+    await user.clear(input);
+    expect(screen.queryByText(message)).not.toBeInTheDocument();
+    await user.type(input, '59');
+    expect(input).not.toHaveAttribute('aria-invalid', 'true');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  },
+);

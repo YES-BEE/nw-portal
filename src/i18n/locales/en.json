@@ -72,9 +72,13 @@
     }
   },
   "styles": {
-    "targetDurationMinutes": "Target Duration (minutes)",
-    "targetDurationHint": "Optional target for this step in this style. Repeated steps can have different targets.",
-    "targetDurationInvalid": "Enter positive minutes, with whole-second precision (minimum 1 second).",
+    "targetDuration": "Target duration",
+    "targetDurationHours": "Hours",
+    "targetDurationMinutes": "Minutes",
+    "targetDurationSeconds": "Seconds",
+    "targetDurationComponentInvalid": "{{unit}} must be a whole number from 0 to 59.",
+    "targetDurationHint": "Enter hours, minutes and seconds. Minutes and seconds must be 0–59. Leave all three fields blank for no target.",
+    "targetDurationInvalid": "Enter whole hours, minutes and seconds (minutes/seconds: 0–59), with a total of at least 1 second and no more than 2147483647 seconds.",
     "pageDescription": "Manage styles and their ordered step routes.",
     "ownDescription": "Create styles and view the styles available to your account.",
     "existing": "Existing Styles",

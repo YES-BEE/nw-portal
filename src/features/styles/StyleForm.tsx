@@ -1,4 +1,4 @@
-import { durationSeconds, durationMinutes } from './styleDuration';
+import { durationSeconds, durationParts } from './styleDuration';
 import { LotAllocationCalculator } from '../lots/LotAllocationCalculator';
 import {
   allocationPreview,
@@ -106,7 +106,7 @@ export function StyleForm({
             .map((process) => ({
               id: createUuid(),
               processId: process.processId,
-              durationMinutes: durationMinutes(process.targetDurationSeconds),
+              ...durationParts(process.targetDurationSeconds),
             })),
         );
         setLoading(false);
@@ -124,11 +124,21 @@ export function StyleForm({
   useEffect(() => () => pending.current?.abort(), []);
   const selected = steps.map((step) => step.processId);
   const invalidDurations = steps.some((step) =>
-    Number.isNaN(durationSeconds(step.durationMinutes)),
+    Number.isNaN(
+      durationSeconds(
+        step.durationHours,
+        step.durationMinutes,
+        step.durationSeconds,
+      ),
+    ),
   );
   const processEntries = steps.map((step) => ({
     processId: step.processId,
-    targetDurationSeconds: durationSeconds(step.durationMinutes),
+    targetDurationSeconds: durationSeconds(
+      step.durationHours,
+      step.durationMinutes,
+      step.durationSeconds,
+    ),
   }));
   const available = new Set(options.map((process) => process.id));
   const invalidSteps = selected.map((id) => !available.has(id));

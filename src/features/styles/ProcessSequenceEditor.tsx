@@ -81,9 +81,17 @@ const sequenceKeyboardCoordinates: KeyboardCoordinateGetter = (event, args) => {
 };
 
 export interface ProcessStep {
+  durationHours?: string;
   durationMinutes?: string;
+  durationSeconds?: string;
   id: string;
   processId: string;
+}
+
+function invalidDurationPart(value?: string): boolean {
+  if (!value?.trim()) return false;
+  const part = Number(value);
+  return !Number.isInteger(part) || part < 0 || part > 59;
 }
 
 function ProcessSequenceContent({
@@ -311,6 +319,23 @@ function ProcessSequenceContent({
                       (record) => record.id === step.processId,
                     );
                     const label = t('styles.step', { count: index + 1 });
+                    const minutesInvalid = invalidDurationPart(
+                      step.durationMinutes,
+                    );
+                    const secondsInvalid = invalidDurationPart(
+                      step.durationSeconds,
+                    );
+                    const durationError =
+                      showDurationErrors &&
+                      !minutesInvalid &&
+                      !secondsInvalid &&
+                      Number.isNaN(
+                        durationSeconds(
+                          step.durationHours,
+                          step.durationMinutes,
+                          step.durationSeconds,
+                        ),
+                      );
                     return (
                       <SortableProcessStep
                         key={step.id}
@@ -365,57 +390,113 @@ function ProcessSequenceContent({
                             </IconButton>
                           </Tooltip>
                         </Stack>
-                        <TextField
-                          size="small"
-                          fullWidth
-                          type="number"
-                          label={t('styles.targetDurationMinutes')}
-                          value={step.durationMinutes ?? ''}
-                          error={
-                            showDurationErrors &&
-                            Number.isNaN(durationSeconds(step.durationMinutes))
-                          }
-                          helperText={
-                            showDurationErrors &&
-                            Number.isNaN(durationSeconds(step.durationMinutes))
-                              ? t('styles.targetDurationInvalid')
-                              : t('styles.targetDurationHint')
-                          }
-                          slotProps={{
-                            htmlInput: {
-                              min: 1 / 60,
-                              max: 2147483647 / 60,
-                              step: 'any',
-                              'aria-label': `${t('styles.targetDurationMinutes')} — ${label}`,
-                            },
-                          }}
-                          onChange={(event) =>
-                            onChange(
-                              steps.map((item) =>
-                                item.id === step.id
-                                  ? {
-                                      ...item,
-                                      durationMinutes: event.target.value,
-                                    }
-                                  : item,
-                              ),
-                            )
-                          }
-                          sx={{
-                            mt: 2,
-                            maxWidth: 280,
-                            '& .MuiOutlinedInput-root.MuiInputBase-sizeSmall': {
-                              height: 40,
-                              bgcolor: '#fff',
-                              fontSize: 13,
-                            },
-                            '& .MuiInputLabel-root': { fontSize: 13 },
-                            '& .MuiFormHelperText-root': {
-                              fontSize: 11,
-                              lineHeight: 1.35,
-                            },
-                          }}
-                        />
+                        <Box sx={{ mt: 2, maxWidth: 360 }}>
+                          <Typography
+                            sx={{ fontSize: 13, fontWeight: 500, mb: 1 }}
+                          >
+                            {t('styles.targetDuration')}
+                          </Typography>
+                          <Stack direction="row" spacing={1}>
+                            {(
+                              [
+                                'durationHours',
+                                'durationMinutes',
+                                'durationSeconds',
+                              ] as const
+                            ).map((field) => {
+                              const hours = field === 'durationHours';
+                              const unit = t(
+                                hours
+                                  ? 'styles.targetDurationHours'
+                                  : field === 'durationMinutes'
+                                    ? 'styles.targetDurationMinutes'
+                                    : 'styles.targetDurationSeconds',
+                              );
+                              const fieldInvalid =
+                                field === 'durationMinutes'
+                                  ? minutesInvalid
+                                  : field === 'durationSeconds' &&
+                                    secondsInvalid;
+                              const fieldErrorId = `sequence-duration-${step.id}-${field}-error`;
+                              return (
+                                <TextField
+                                  key={field}
+                                  size="small"
+                                  fullWidth
+                                  type="number"
+                                  label={unit}
+                                  value={step[field] ?? ''}
+                                  error={fieldInvalid || durationError}
+                                  helperText={
+                                    fieldInvalid
+                                      ? t(
+                                          'styles.targetDurationComponentInvalid',
+                                          { unit },
+                                        )
+                                      : undefined
+                                  }
+                                  slotProps={{
+                                    htmlInput: {
+                                      min: 0,
+                                      max: hours ? 596523 : 59,
+                                      step: 1,
+                                      inputMode: 'numeric',
+                                      'aria-label': `${t('styles.targetDuration')} ${unit} — ${label}`,
+                                      'aria-describedby': fieldInvalid
+                                        ? `${fieldErrorId} sequence-duration-hint-${step.id}`
+                                        : `sequence-duration-hint-${step.id}`,
+                                      'aria-errormessage': fieldInvalid
+                                        ? fieldErrorId
+                                        : undefined,
+                                    },
+                                    formHelperText: {
+                                      id: fieldErrorId,
+                                      role: 'alert',
+                                      sx: {
+                                        fontSize: 11,
+                                        lineHeight: 1.35,
+                                        mx: 0,
+                                      },
+                                    },
+                                  }}
+                                  onChange={(event) =>
+                                    onChange(
+                                      steps.map((item) =>
+                                        item.id === step.id
+                                          ? {
+                                              ...item,
+                                              [field]: event.target.value,
+                                            }
+                                          : item,
+                                      ),
+                                    )
+                                  }
+                                  sx={{
+                                    minWidth: 0,
+                                    '& .MuiOutlinedInput-root.MuiInputBase-sizeSmall':
+                                      {
+                                        height: 36,
+                                        bgcolor: '#fff',
+                                        fontSize: 13,
+                                      },
+                                    '& .MuiInputLabel-root': { fontSize: 12 },
+                                  }}
+                                />
+                              );
+                            })}
+                          </Stack>
+                          <FormHelperText
+                            id={`sequence-duration-hint-${step.id}`}
+                            error={durationError}
+                            sx={{ fontSize: 11, lineHeight: 1.35 }}
+                          >
+                            {t(
+                              durationError
+                                ? 'styles.targetDurationInvalid'
+                                : 'styles.targetDurationHint',
+                            )}
+                          </FormHelperText>
+                        </Box>
                         {errors[index] && (
                           <FormHelperText
                             id={`sequence-step-error-${step.id}`}
@@ -443,7 +524,11 @@ function ProcessSequenceContent({
               title={t('styles.sequenceOverview')}
               processIds={steps.map((step) => step.processId)}
               targetDurations={steps.map((step) =>
-                durationSeconds(step.durationMinutes),
+                durationSeconds(
+                  step.durationHours,
+                  step.durationMinutes,
+                  step.durationSeconds,
+                ),
               )}
               processes={processes}
               lots={1}
