@@ -91,7 +91,7 @@ it('preselects the preparation modules and validates only mismatched selections'
     screen.getByRole('radio', { name: 'Preparation and Dispatch' }),
   );
   for (const key of preparationModules)
-    expect(screen.getByRole('checkbox', { name: key })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: key === 'process' ? 'Step Configuration' : key })).toBeChecked();
   expect(screen.getByRole('checkbox', { name: 'reports' })).not.toBeChecked();
   expect(
     screen.queryByText(/Preparation and Dispatch requires exactly/),
@@ -186,12 +186,12 @@ it('resets modules when switching between PAD workflows', async () => {
     screen.getByRole('radio', { name: 'Preparation and Dispatch' }),
   );
   for (const key of preparationModules)
-    expect(screen.getByRole('checkbox', { name: key })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: key === 'process' ? 'Step Configuration' : key })).toBeChecked();
   await userEvent.click(
     screen.getByRole('radio', { name: 'Process Execution' }),
   );
   for (const key of preparationModules)
-    expect(screen.getByRole('checkbox', { name: key })).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: key === 'process' ? 'Step Configuration' : key })).not.toBeChecked();
   expect(
     screen.queryByText(/Process Execution requires no Portal modules/),
   ).not.toBeInTheDocument();
@@ -199,7 +199,7 @@ it('resets modules when switching between PAD workflows', async () => {
     screen.getByRole('radio', { name: 'Preparation and Dispatch' }),
   );
   for (const key of preparationModules)
-    expect(screen.getByRole('checkbox', { name: key })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: key === 'process' ? 'Step Configuration' : key })).toBeChecked();
   expect(
     screen.queryByText(/Preparation and Dispatch requires exactly/),
   ).not.toBeInTheDocument();
