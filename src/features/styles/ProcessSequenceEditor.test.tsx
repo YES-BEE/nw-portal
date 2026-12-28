@@ -52,7 +52,9 @@ describe('process drag-and-drop option', () => {
     vi.spyOn(pane, 'getBoundingClientRect').mockReturnValue(
       new DOMRect(400, 200, 600, 400),
     );
-    const handle = screen.getByRole('button', { name: 'Drag Washing' });
+    const handle = within(
+      screen.getByRole('region', { name: 'Available Processes' }),
+    ).getByText('Washing');
     await user.pointer({
       target: handle,
       keys: '[MouseLeft>]',
@@ -121,7 +123,7 @@ describe('process drag-and-drop option', () => {
     expect(target).toHaveTextContent('Drop here to append as step 52.');
   }, 15000);
 
-  it('shows only drag controls and allows repeated processes with independent identities', async () => {
+  it('shows drag and add controls and allows repeated processes with independent identities', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     renderWithProviders(<Editor onChange={onChange} />);
@@ -149,8 +151,8 @@ describe('process drag-and-drop option', () => {
       screen.queryByRole('button', { name: 'Add Process' }),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: 'Add Washing to sequence' }),
-    ).not.toBeInTheDocument();
+      screen.getByRole('button', { name: 'Add Washing to sequence' }),
+    ).toBeVisible();
     expect(
       screen.queryByRole('button', { name: 'Move step 1 up' }),
     ).not.toBeInTheDocument();
@@ -175,7 +177,9 @@ describe('process drag-and-drop option', () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     renderWithProviders(<Editor onChange={onChange} />);
-    const handle = screen.getByRole('button', { name: 'Drag Washing' });
+    const handle = within(
+      screen.getByRole('region', { name: 'Available Processes' }),
+    ).getByText('Washing');
     const target = screen.getByRole('region', {
       name: 'End of production sequence',
     });
@@ -292,6 +296,63 @@ describe('process drag-and-drop option', () => {
     });
     await user.pointer({ keys: '[/MouseLeft]' });
     expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+it('adds repeated processes with plus and removes only the selected occurrence with minus', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  renderWithProviders(<Editor onChange={onChange} />);
+  const add = screen.getByRole('button', { name: 'Add Washing to sequence' });
+  await user.click(add);
+  await user.click(add);
+  const added = onChange.mock.lastCall![0] as ProcessStep[];
+  expect(added.map((step) => step.processId)).toEqual(['demo-2', 'demo-2']);
+  expect(added[0].id).not.toBe(added[1].id);
+  await user.click(screen.getByRole('button', { name: 'Remove step 1' }));
+  expect(onChange.mock.lastCall![0]).toEqual([added[1]]);
+  await user.click(screen.getByRole('button', { name: 'Remove step 1' }));
+  expect(onChange.mock.lastCall![0]).toEqual([]);
+});
+
+it('reorders by dragging a selected card body and keeps its duration editable', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  renderWithProviders(
+    <Editor
+      initial={[
+        { id: 'a', processId: 'demo-1', durationMinutes: '20' },
+        { id: 'b', processId: 'demo-2', durationMinutes: '35' },
+      ]}
+      onChange={onChange}
+    />,
+  );
+  const card = screen.getByRole('region', { name: 'Step 1' });
+  const body = within(card).getByText('Lot Preparation');
+  await user.pointer({
+    target: body,
+    keys: '[MouseLeft>]',
+    coords: { clientX: 450, clientY: 150 },
+  });
+  await user.pointer({ target: body, coords: { clientX: 475, clientY: 150 } });
+  await user.pointer({
+    target: screen.getByRole('region', { name: 'Step 2' }),
+    coords: { clientX: 450, clientY: 370 },
+  });
+  await user.pointer({ keys: '[/MouseLeft]' });
+  await waitFor(() => expect(onChange).toHaveBeenCalled());
+  expect(
+    onChange.mock.lastCall![0].map((step: ProcessStep) => step.id),
+  ).toEqual(['b', 'a']);
+  const input = within(
+    screen.getByRole('region', { name: 'Step 1' }),
+  ).getByRole('spinbutton');
+  await user.clear(input);
+  await user.type(input, '12');
+  expect(onChange.mock.lastCall![0][0]).toEqual({
+    id: 'b',
+    processId: 'demo-2',
+    durationMinutes: '12',
   });
 });
 

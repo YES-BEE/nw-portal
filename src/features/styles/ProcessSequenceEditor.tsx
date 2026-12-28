@@ -39,7 +39,7 @@ import {
   useMediaQuery,
 } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
-import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined';
+import RemoveIcon from '@mui/icons-material/Remove';
 import type { ProcessConfiguration } from '../processes/types';
 import { LotRouteStepper } from './LotRouteStepper';
 import {
@@ -227,7 +227,13 @@ function ProcessSequenceContent({
             gap: 2.5,
           }}
         >
-          <ProcessPalette processes={processes} />
+          <ProcessPalette
+            processes={processes}
+            onAdd={(processId) => {
+              revealEnd.current = true;
+              onChange([...steps, { id: createUuid(), processId }]);
+            }}
+          />
           <Paper
             component="section"
             aria-labelledby="selected-processes-heading"
@@ -355,7 +361,7 @@ function ProcessSequenceContent({
                                 )
                               }
                             >
-                              <DeleteOutlinedIcon fontSize="small" />
+                              <RemoveIcon fontSize="small" />
                             </IconButton>
                           </Tooltip>
                         </Stack>

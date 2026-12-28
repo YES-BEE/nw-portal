@@ -15,9 +15,16 @@ import {
   Typography,
 } from '@mui/material';
 import DragIndicatorIcon from '@mui/icons-material/DragIndicator';
+import AddIcon from '@mui/icons-material/Add';
 import type { ProcessConfiguration } from '../processes/types';
 
-function ProcessTile({ process }: { process: ProcessConfiguration }) {
+function ProcessTile({
+  process,
+  onAdd,
+}: {
+  process: ProcessConfiguration;
+  onAdd: () => void;
+}) {
   const { t } = useTranslation('translation');
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, isDragging } =
     useDraggable({
@@ -28,8 +35,18 @@ function ProcessTile({ process }: { process: ProcessConfiguration }) {
   return (
     <Paper
       ref={setNodeRef}
+      onMouseDown={(event) => {
+        if (!(event.target as HTMLElement).closest('button'))
+          listeners?.onMouseDown?.(event);
+      }}
+      onTouchStart={(event) => {
+        if (!(event.target as HTMLElement).closest('button'))
+          listeners?.onTouchStart?.(event);
+      }}
       variant="outlined"
       sx={{
+        cursor: 'grab',
+        '&:active': { cursor: 'grabbing' },
         p: 1,
         display: 'flex',
         alignItems: 'center',
@@ -60,14 +77,26 @@ function ProcessTile({ process }: { process: ProcessConfiguration }) {
           {process.name}
         </Typography>
       </Box>
+      <Tooltip title={t('styles.addProcessToSequence', { name: process.name })}>
+        <IconButton
+          size="small"
+          color="primary"
+          aria-label={t('styles.addProcessToSequence', { name: process.name })}
+          onClick={onAdd}
+        >
+          <AddIcon fontSize="small" />
+        </IconButton>
+      </Tooltip>
     </Paper>
   );
 }
 
 export function ProcessPalette({
   processes,
+  onAdd,
 }: {
   processes: ProcessConfiguration[];
+  onAdd: (processId: string) => void;
 }) {
   const { t } = useTranslation('translation');
   const [query, setQuery] = useState('');
@@ -137,7 +166,11 @@ export function ProcessPalette({
         }}
       >
         {visible.map((process) => (
-          <ProcessTile key={process.id} process={process} />
+          <ProcessTile
+            key={process.id}
+            process={process}
+            onAdd={() => onAdd(process.id)}
+          />
         ))}
       </Stack>
       {!visible.length && (
@@ -183,8 +216,26 @@ export function SortableProcessStep({
       aria-describedby={errorId}
       aria-invalid={Boolean(errorId)}
       data-step-id={stepId}
+      onMouseDown={(event) => {
+        if (
+          !(event.target as HTMLElement).closest(
+            'button, input, textarea, select, a, [contenteditable="true"]',
+          )
+        )
+          listeners?.onMouseDown?.(event);
+      }}
+      onTouchStart={(event) => {
+        if (
+          !(event.target as HTMLElement).closest(
+            'button, input, textarea, select, a, [contenteditable="true"]',
+          )
+        )
+          listeners?.onTouchStart?.(event);
+      }}
       variant="outlined"
       sx={{
+        cursor: 'grab',
+        '&:active': { cursor: 'grabbing' },
         p: 1,
         bgcolor: (theme) => alpha(theme.palette.primary.main, 0.06),
         position: 'relative',
